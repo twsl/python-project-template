@@ -95,13 +95,15 @@
                 },
                 "git.enableSmartCommit": true,
                 "git.autofetch": true,
+                "git.addAICoAuthor": "off",
+                "chat.defaultToCopilotHarness": false,
+                "chat.editor.preferCopilotHarness": false,
                 "autoDocstring.docstringFormat": "google-notypes",
                 "autoDocstring.guessTypes": true,
                 "autoDocstring.generateDocstringOnEnter": true,
                 "autoDocstring.startOnNewLine": true,{% if self_signed %}
                 "http.proxyStrictSSL": false, // required for self signed certificates{% endif %}
                 "telemetry.telemetryLevel": "off",
-                "git.addAICoAuthor": "off",
                 "files.eol": {% if line_ending == "lf" %}"\n",{% elif line_ending == "crlf" %}"\r\n",{% endif %}
                 "code-eol.highlightNonDefault": true,
                 "code-eol.highlightExtraWhitespace": true,
