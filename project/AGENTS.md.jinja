@@ -152,10 +152,12 @@ Do not configure a Python environment, it is already set up.
 - Only write comments when they add value beyond the code itself like justifying a design choice or explaining a non-obvious implementation detail
 - Type-annotate all function signatures
 - Use google no-types style docstrings
-- Prefer `pathlib.Path` over `os.path`
 - Prefer dataclasses or `typing.NamedTuple` over plain dicts for structured data
 - No `# type: ignore` without a comment explaining why
 - Use inheritance, interfaces and protocols for good OOP code
+- Prefer `from x import y` imports; never use wildcard imports such as `from x import *`
+- Use f-strings for Python string formatting; do not use printf-style interpolation or `str.format()`
+- Prefer `pathlib.Path` over `os.path`
 
 ### Testing
 
