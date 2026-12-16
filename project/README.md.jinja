@@ -55,11 +55,11 @@ import {{ python_package_import_name }}
 {% if include_docs %}## Docs
 {% if package_manager == 'poetry' %}
 ```bash
-poetry run mkdocs build -f ./mkdocs.yml -d ./_build/
+poetry run mkdocs build -f ./mkdocs.yml -d ./_build/ --strict
 ```
 {% elif package_manager == 'uv'%}
 ```bash
-uv run mkdocs build -f ./mkdocs.yml -d ./_build/
+uv run mkdocs build -f ./mkdocs.yml -d ./_build/ --strict
 ```
 {% endif %}
 {% endif %}
