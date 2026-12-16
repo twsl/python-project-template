@@ -82,11 +82,11 @@ jobs:
         uses: j178/prek-action@v2
         continue-on-error: true
         env:{% endif %}{% endif %}{% if package_manager == 'poetry'%}
-          SKIP: poetry-lock
+          SKIP: poetry-lock,pre-commit-update
 
       - name: Build dependencies
         run: poetry build{% elif package_manager == 'uv'%}
-          SKIP: uv-lock
+          SKIP: uv-lock,pre-commit-update
 
       - name: Build dependencies
         run: uv build{% endif %}
