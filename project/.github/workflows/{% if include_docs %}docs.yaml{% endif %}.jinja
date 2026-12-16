@@ -72,7 +72,7 @@ jobs:
       - name: Build MkDocs docs
         env:
           JUPYTER_PLATFORM_DIRS: 1
-        run: poetry run mkdocs build -f ./mkdocs.yml -d ./_build/{% elif package_manager == 'uv'%}
+        run: poetry run mkdocs build -f ./mkdocs.yml -d ./_build/ --strict{% elif package_manager == 'uv'%}
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -89,7 +89,7 @@ jobs:
       - name: Build MkDocs docs
         env:
           JUPYTER_PLATFORM_DIRS: 1
-        run: uv run mkdocs build -f ./mkdocs.yml -d ./_build/{%endif %}
+        run: uv run mkdocs build -f ./mkdocs.yml -d ./_build/ --strict{%endif %}
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
