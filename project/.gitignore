@@ -183,5 +183,8 @@ _build/
 # codegraph
 .codegraph/
 
+# tokscale
+.tokscale/
+
 # Pytorch Lightning Logs
 lightning_logs/
