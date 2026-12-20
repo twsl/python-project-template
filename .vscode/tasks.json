@@ -46,6 +46,56 @@
       "options": {
         "cwd": "${workspaceFolder}"
       }
+    },
+    {
+      "label": "prek: test",
+      "type": "shell",
+      "command": "${input:prekCommand} run --all-files",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    },
+    {
+      "label": "copier: render",
+      "type": "process",
+      "command": "uv",
+      "args": [
+        "run",
+        "copier",
+        "copy",
+        "./",
+        "./dist",
+        "--trust",
+        "--data-file",
+        "./.github/assets/.copier-answers-${input:copierPackageManager}.yml",
+        "-f",
+        "--vcs-ref=HEAD"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "prekCommand",
+      "type": "pickString",
+      "description": "Run prek with",
+      "options": [
+        "uv run prek",
+        "prek"
+      ],
+      "default": "prek"
+    },
+    {
+      "id": "copierPackageManager",
+      "type": "pickString",
+      "description": "Which Copier package-manager example should be rendered?",
+      "options": [
+        "uv",
+        "poetry"
+      ],
+      "default": "uv"
     }
   ]
 }
