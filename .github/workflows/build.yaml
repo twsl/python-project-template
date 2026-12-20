@@ -5,15 +5,23 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  PROJECT_NAME: example-project
+  DOCS_LIBRARY: mkdocs
+
 jobs:
-  build-and-test:
-    name: Build and Test
-    runs-on: ${{ matrix.os }}
+  build:
+    name: Build ${{ matrix.runner }} ${{ matrix.answers_variant }}
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: true
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        runner: [ubuntu-latest, windows-latest]
         answers_variant: ["uv", "poetry"]
+    outputs:
+      runner: ${{ matrix.runner }}
+      answers_variant: ${{ matrix.answers_variant}}
+      os: ${{ runner.os }}
     defaults:
       run:
         shell: bash
@@ -38,7 +46,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --all-groups --all-extras --frozen
 
-      - name: Test
+      - name: Render generated project
         run: uv run copier copy ./ ./dist --data-file "./.github/assets/.copier-answers-${{ matrix.answers_variant }}.yml" -f --vcs-ref=HEAD
 
       - name: Upload artifacts
@@ -48,3 +56,92 @@ jobs:
           path: ./dist/**/*
           include-hidden-files: true
         if: ${{ always() }}
+
+  test:
+    name: Test ${{needs.build.outputs.runner}} ${{needs.build.outputs.answers_variant}}
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Download generated project
+        uses: actions/download-artifact@v7
+        with:
+          name: copier-results-${{ needs.build.outputs.os }}-${{ needs.build.outputs.answers_variant }}
+          path: ./
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        if: needs.build.outputs.answers_variant == 'uv'
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: "**/uv.lock"
+
+      - name: Install Poetry
+        if: needs.build.outputs.answers_variant == 'poetry'
+        uses: snok/install-poetry@v1
+        with:
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Lint generated GitHub Actions workflows
+        uses: raven-actions/actionlint@v2
+        with:
+          files: "./.github/workflows/*.yaml"
+          fail-on-error: true
+
+      - name: Install generated project dependencies
+        run: |
+          if [[ "${{ needs.build.outputs.answers_variant }}" == "uv" ]]; then
+            uv sync --all-groups --all-extras --frozen
+          else
+            poetry install --no-interaction --all-extras
+          fi
+
+      - name: Check generated project lockfile
+        run: |
+          if [[ "${{ needs.build.outputs.answers_variant }}" == "uv" ]]; then
+            uv lock --check
+          else
+            poetry check --lock
+          fi
+
+      - name: Prepare generated project Git validation
+        run: |
+          git init -q
+          git config user.email "ci@example.invalid"
+          git config user.name "CI"
+          git add -f -A -- . ':(exclude).venv/**' ':(exclude)dist/**' ':(exclude)build/**' ':(exclude)*.whl' ':(exclude)*.tar.gz'
+          git commit -qm "CI generated project validation"
+
+      - name: Build generated project
+        run: ${{ needs.build.outputs.answers_variant }} build
+
+      - name: Run generated project tests
+        run: ${{ needs.build.outputs.answers_variant }} run pytest -c pyproject.toml
+
+      - name: Run generated project CLI
+        run: ${{ needs.build.outputs.answers_variant }} run ${{ env.PROJECT_NAME }} --help
+
+      - name: Run generated project hooks
+        env:
+          SKIP: pre-commit-update,uv-lock,poetry-lock,poetry-check
+        run: |
+          if [[ "${{ needs.build.outputs.answers_variant }}" == "uv" ]]; then
+            uvx prek run --all-files
+            uvx prek run --all-files
+          else
+            poetry run pre-commit run --all-files
+            poetry run pre-commit run --all-files
+          fi
+          git diff --exit-code -- .
+
+      - name: Build generated project documentation
+        run: ${{ needs.build.outputs.answers_variant }} run ${{ env.DOCS_LIBRARY }} build
