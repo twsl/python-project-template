@@ -45,15 +45,15 @@ jobs:
           virtualenvs-path: .venv
 
       - name: Add poetry to path
-        run: echo "$(poetry env info --path)/bin" >> $GITHUB_PATH
+        run: echo "$(poetry env info --path)/bin" >> "$GITHUB_PATH"
 
       - name: Set up cache
         uses: actions/cache@v5
         id: cached-poetry-dependencies
         {% raw %}with:
           path: .venv
-          key: venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('poetry.lock') }}
-          restore-keys: venv-${{ runner.os }}-${{ matrix.python-version }}-{% endraw %}
+          key: venv-${{ runner.os }}-${{ env.python-version }}-${{ hashFiles('poetry.lock') }}
+          restore-keys: venv-${{ runner.os }}-${{ env.python-version }}-{% endraw %}
 
       - name: Install dependencies
         run: poetry install --no-interaction --all-extras
@@ -88,8 +88,8 @@ jobs:
 
       {% raw %}- name: Resolve conflicts with incoming changes
         run: |
-          if [[ -n "$(git status --porcelain | grep '^UU')" ]]; then
-            git diff --name-only --diff-filter=U | while read file; do
+          if git status --porcelain | grep -q '^UU'; then
+            git diff --name-only --diff-filter=U | while read -r file; do
               awk '
                 BEGIN { inConflict=0 }
                 /^<<<<<<< /     { inConflict=1; next }
@@ -105,10 +105,10 @@ jobs:
       - name: Check for changes
         id: check_changes
         run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            echo "has_changes=true" >> $GITHUB_OUTPUT
+          if git status --porcelain | grep -q .; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
           else
-            echo "has_changes=false" >> $GITHUB_OUTPUT
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
           fi{% endraw %}
 
       - name: Run {{ package_manager }} lock
@@ -118,8 +118,8 @@ jobs:
         id: copier-commit
         run: |
           COMMIT=$(grep '^_commit:' .copier-answers.yml | sed 's/_commit: //')
-          echo "commit=$COMMIT" >> $GITHUB_OUTPUT
-          echo "COPIER_COMMIT=$COMMIT" >> $GITHUB_ENV{% endraw %}{% if use_precommit %}{% if precommit_tool == 'pre-commit' %}
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "COPIER_COMMIT=$COMMIT" >> "$GITHUB_ENV"{% endraw %}{% if use_precommit %}{% if precommit_tool == 'pre-commit' %}
 
       - name: Run pre-commit
         uses: pre-commit/action@v3.0.1

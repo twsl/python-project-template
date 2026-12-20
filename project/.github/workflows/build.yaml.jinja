@@ -51,7 +51,7 @@ jobs:
           virtualenvs-path: .venv
 
       - name: Add poetry to path
-        run: echo "$(poetry env info --path)/bin" >> $GITHUB_PATH
+        run: echo "$(poetry env info --path)/bin" >> "$GITHUB_PATH"
 
       - name: Set up cache
         uses: actions/cache@v5

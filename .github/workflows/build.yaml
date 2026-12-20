@@ -58,7 +58,7 @@ jobs:
         if: ${{ always() }}
 
   test:
-    name: Test ${{needs.build.outputs.runner}} ${{needs.build.outputs.answers_variant}}
+    name: Test ${{ needs.build.outputs.runner }} ${{ needs.build.outputs.answers_variant }}
     needs: build
     runs-on: ubuntu-latest
     defaults:

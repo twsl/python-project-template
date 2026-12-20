@@ -21,7 +21,7 @@ jobs:
       # (Optional) GitHub Enterprise requires GHE_HOST variable set
       - name: Set GHE_HOST{% raw %}
         run: |
-          echo "GHE_HOST=${GITHUB_SERVER_URL##https:\/\/}" >> $GITHUB_ENV
+          echo "GHE_HOST=${GITHUB_SERVER_URL##https:\/\/}" >> "$GITHUB_ENV"
 {% endraw %}{% endif %}
       # Drafts your next Release notes as Pull Requests are merged into "main"
       - uses: release-drafter/release-drafter@v7
