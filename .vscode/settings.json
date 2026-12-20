@@ -1,0 +1,86 @@
+{
+    "editor.tabSize": 4,
+    "editor.renderWhitespace": "all",
+    "editor.formatOnPaste": false,
+    "editor.formatOnSave": true,
+    "editor.rulers": [
+        120
+    ],
+    "files.associations": {
+        "*.editorconfig.jinja": "jinja-properties",
+        "*.gitattributes.jinja": "jinja-properties",
+        "*.json.jinja": "jinja-json",
+        "*.md.jinja": "jinja-md",
+        "*.py.jinja": "jinja-py",
+        "*.toml.jinja": "jinja-toml",
+        "*.yaml.jinja": "jinja-yaml",
+        "*.yml.jinja": "jinja-yaml",
+        "*.Dockerfile.jinja": "jinja-dockerfile"
+    },
+    "files.eol": "\n",
+    "python.envFile": "${workspaceFolder}/.env",
+    "python.languageServer": "None",
+    "python.analysis.autoImportCompletions": true,
+    "python.analysis.completeFunctionParens": true,
+    "python.analysis.autoFormatStrings": true,
+    "python.analysis.inlayHints.variableTypes": true,
+    "python.analysis.inlayHints.functionReturnTypes": true,
+    "python.analysis.diagnosticMode": "workspace",
+    "python.terminal.activateEnvironment": true,
+    "python.testing.autoTestDiscoverOnSaveEnabled": false,
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestEnabled": true,
+    "python.testing.cwd": "${workspaceFolder}",
+    "python.testing.pytestArgs": [
+        "tests",
+        "-v",
+        "--no-cov"
+    ],
+    "python-envs.defaultEnvManager": "ms-python.python:venv",
+    "[python]": {
+        "editor.formatOnType": true,
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.codeActionsOnSave": {
+            "source.organizeImports": "always",
+            "source.organizeImports.ruff": "always",
+            "source.fixAll.ruff": "always"
+        }
+    },
+    "[jinja-py]": {
+        "editor.formatOnSave": false,
+        "editor.formatOnPaste": false,
+        "editor.defaultFormatter": null
+    },
+    "[jinja-yaml]": {
+        "editor.formatOnSave": false,
+        "editor.formatOnPaste": false,
+        "editor.defaultFormatter": null
+    },
+    "[jinja-json]": {
+        "editor.formatOnSave": false,
+        "editor.formatOnPaste": false,
+        "editor.defaultFormatter": null
+    },
+    "[jinja-html]": {
+        "editor.formatOnSave": false,
+        "editor.formatOnPaste": false,
+        "editor.defaultFormatter": null
+    },
+    "[jinja]": {
+        "editor.formatOnSave": false,
+        "editor.formatOnPaste": false,
+        "editor.defaultFormatter": null
+    },
+    "git.enableSmartCommit": true,
+    "git.autofetch": true,
+    "git.addAICoAuthor": "off",
+    "chat.defaultToCopilotHarness": false,
+    "chat.editor.preferCopilotHarness": false,
+    "autoDocstring.docstringFormat": "google-notypes",
+    "autoDocstring.guessTypes": true,
+    "autoDocstring.generateDocstringOnEnter": true,
+    "autoDocstring.startOnNewLine": true,
+    "http.proxyStrictSSL": false,
+    "telemetry.telemetryLevel": "off",
+    "remote.localPortHost": "allInterfaces"
+}
