@@ -11,7 +11,7 @@ env:
 jobs:
   release:
     name: Release package
-    runs-on: {{ github_runner }}
+    runs-on: {{ github_runner|tojson }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7

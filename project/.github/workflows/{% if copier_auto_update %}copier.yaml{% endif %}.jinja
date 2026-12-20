@@ -17,7 +17,7 @@ env:
 jobs:
   copier-update:
     name: Copier Update
-    runs-on: {{ github_runner }}
+    runs-on: {{ github_runner|tojson }}
     permissions:
       contents: write
       pull-requests: write

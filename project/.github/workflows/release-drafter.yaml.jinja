@@ -15,7 +15,7 @@ jobs:
       # write permission is required for autolabeler
       # otherwise, read permission is required at least
       pull-requests: write
-    runs-on: {{ github_runner }}
+    runs-on: {{ github_runner|tojson }}
 
     steps:{% if repository_provider != 'github.com'%}
       # (Optional) GitHub Enterprise requires GHE_HOST variable set

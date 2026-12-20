@@ -12,7 +12,7 @@ concurrency:
 jobs:
   copier-delete-branch:
     name: Copier delete branch
-    runs-on: {{ github_runner }}
+    runs-on: {{ github_runner|tojson }}
     permissions:
       contents: write
     steps:

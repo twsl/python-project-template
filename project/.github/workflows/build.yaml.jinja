@@ -22,8 +22,8 @@ jobs:
       fail-fast: true{% if github_rate_limit %}
       max-parallel: 1 # try to to avoid rate limiting{% endif %}
       matrix:
-        python-version: {{ github_runner_python_version }}
-    runs-on: {{ github_runner }}
+        python-version: {{ github_runner_python_version|tojson }}
+    runs-on: {{ github_runner|tojson }}
     defaults:
       run:
         shell: bash
