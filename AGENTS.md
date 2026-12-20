@@ -11,6 +11,18 @@ Consult the [Copier source repository](https://github.com/copier-org/copier) for
 - Template files use the `.jinja` suffix and follow Jinja formatting.
 - Keep template variables, conditionals, loops, and filters consistent with their definitions in `copier.yml`.
 
+## Target Scope
+
+Before an edit or command, identify the intended scope:
+
+- **Template repository:** root files such as `.vscode/`, `.github/`, `pyproject.toml`, `uv.lock`, and `copier.yml`.
+- **Generated-project template:** files under `project/`; these become defaults in rendered projects.
+- **Rendered project:** `dist/`, `dist-poetry/`, or another generated directory. Do not edit these as the fix; rerender after template changes.
+
+For `.vscode/...`, use root files for repository tooling and `project/.vscode/...` for generated-project defaults. If the scope is unclear, infer it from the request or ask before making potentially modifying changes.
+
+After template changes, rerender `dist/` and validate the affected file and relevant Copier branch.
+
 ## Jinja Formatting
 
 - Preserve Jinja delimiters exactly: `{{ ... }}`, `{% ... %}`, and `{# ... #}`.
@@ -30,10 +42,25 @@ Consult the [Copier source repository](https://github.com/copier-org/copier) for
 
 ## Validation
 
-After template changes, render at least one representative project and inspect the generated files:
+After template changes, render both example configurations:
 
 ```bash
-copier copy ./ ./dist --data-file "./.github/assets/.copier-answers-uv.yml" -f --vcs-ref=HEAD
+uv run copier copy ./ ./dist --trust --data-file "./.github/assets/.copier-answers-uv.yml" -f --vcs-ref=HEAD
 ```
 
-Also cover a conditional branch that could be affected, such as package manager, type checker, docs, notebooks, or sample code. Run project checks only from a generated project or a relevant test command.
+Inspect the affected files in both outputs. Then run `prek` inside each rendered project and verify formatting leaves the files unchanged:
+
+```bash
+cd dist
+git init -q
+git add -f -A -- . ':(exclude).venv/**' ':(exclude)dist/**' ':(exclude)build/**' ':(exclude)*.whl' ':(exclude)*.tar.gz'
+uvx prek run --all-files
+git diff --exit-code -- .
+uvx prek run --all-files
+git diff --exit-code -- .
+```
+
+If a hook changes a generated file, rerun it until stable, then fix the source template and rerender.
+Do not edit `dist/` as the fix.
+Generated files should contain valid formatting and remain unchanged by a second `prek` run.
+Adapt the commands for `poetry` and rerun upon request.
