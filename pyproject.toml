@@ -5,7 +5,7 @@ description = "A generic python repository template"
 authors = [{ name = "twsl", email = "45483159+twsl@users.noreply.github.com" }]
 license = "MIT"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "copier>=9.19.1",
 ]

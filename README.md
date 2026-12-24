@@ -29,7 +29,7 @@ copier copy --trust --vcs-ref=HEAD git+https://github.com/twsl/python-project-te
 
 ### Development features
 
-- Supports `Python 3.12` and [higher](https://devguide.python.org/versions/) following [SPEC 0](https://scientific-python.org/specs/spec-0000/).
+- Supports `Python 3.13` and [higher](https://devguide.python.org/versions/) following [SPEC 0](https://scientific-python.org/specs/spec-0000/).
 - [`uv`](https://github.com/astral-sh/uv) or [`Poetry`](https://python-poetry.org/) as a dependencies manager. See configuration in `pyproject.toml`.
 - Automatic codestyle with [`ruff`](https://github.com/astral-sh/ruff).
 - Ready-to-use [`pre-commit`](https://pre-commit.com/) hooks with code-formatting. Execute with [`prek`](https://github.com/j178/prek) or [`pre-commit`](https://github.com/pre-commit/pre-commit)
@@ -115,7 +115,7 @@ The template uses the following variables to customize the project:
 | `copyright_holder_email`           | `{{ author_email }}`                             |
 | `copyright_year`                   | `2026`                                           |
 | `copyright_license`                | `MIT`                                            |
-| `python_version`                   | `3.12`                                           |
+| `python_version`                   | `3.13`                                           |
 | `python_package_distribution_name` | `{{ project_name }}`                             |
 | `python_package_import_name`       | `{{ project_name }}`                             |
 | `python_package_command_line_name` | `{{ project_name }}`                             |
@@ -127,7 +127,7 @@ The template uses the following variables to customize the project:
 | `include_docs`                     | `true`                                           |
 | `include_notebooks`                | `true`                                           |
 | `include_databricks`               | `false`                                          |
-| `github_runner_python_version`     | `[3.12]`                                         |
+| `github_runner_python_version`     | `[3.13]`                                         |
 | `github_runner`                    | `ubuntu-latest`                                  |
 | `github_runner_ghec`               | `ubuntu-2core-amd64`                             |
 | `github_runner_clean`              | `true`                                           |

@@ -130,9 +130,8 @@ copyright_license:
 python_version:
   type: str
   help: What version of python are you targeting? See https://devguide.python.org/versions/
-  default: "3.12"
+  default: "3.13"
   choices:
-    - "3.12"
     - "3.13"
     - "3.14"
     - "3.15"
@@ -233,7 +232,6 @@ github_runner_python_version:
   default: ["{{ python_version }}"]
   multiselect: true
   choices:
-    - "3.12"
     - "3.13"
     - "3.14"
     - "3.15"
