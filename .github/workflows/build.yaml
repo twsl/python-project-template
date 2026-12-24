@@ -67,7 +67,7 @@ jobs:
 
     steps:
       - name: Download generated project
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: copier-results-${{ needs.build.outputs.os }}-${{ needs.build.outputs.answers_variant }}
           path: ./
