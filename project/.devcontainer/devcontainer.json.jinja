@@ -7,7 +7,7 @@
         "dockerfile": "Dockerfile",
         "context": "..",
         "args": {
-            "VARIANT": "{{ python_version }}-trixie"
+            "VARIANT": "{{ python_version }}-{{ os_variant }}"
         }
     },
     "initializeCommand": "test -f .env || touch .env",
