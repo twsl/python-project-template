@@ -131,11 +131,19 @@ python_version:
   type: str
   help: What version of python are you targeting? See https://devguide.python.org/versions/
   default: "3.13"
-  choices:
+  choices: &python_versions
     - "3.13"
     - "3.14"
     - "3.15"
-    - "3.16"
+
+os_variant:
+  type: str
+  help: Which OS variant do you want for the dev container?
+  default: trixie
+  choices:
+    - "trixie"
+    - "bookworm"
+  when: "{{ custom_install }}"
 
 python_package_distribution_name:
   type: str
@@ -231,11 +239,7 @@ github_runner_python_version:
   help: Which Python versions do you want to use on your Github Runner?
   default: ["{{ python_version }}"]
   multiselect: true
-  choices:
-    - "3.13"
-    - "3.14"
-    - "3.15"
-    - "3.16"
+  choices: *python_versions
   validator: >-
     {% set python_minor = python_version|replace('3.', '')|float %}
     {% set valid_list_length = github_runner_python_version|map('replace', '3.', '')|map("float")|select("ge", python_minor)|list|length%}
@@ -303,7 +307,7 @@ self_signed:
   when: "{{ custom_install }}"
 
 copier_auto_update:
-  help: Do you add a pipeline to automatically update the copier template (requires setting `secrets.PAT` to update workflows)?
+  help: Do you add a pipeline to automatically update the copier template? SPEC 0 and Copier updates require a `secrets.PAT` with workflow permission.
   type: bool
   default: false
   choices:

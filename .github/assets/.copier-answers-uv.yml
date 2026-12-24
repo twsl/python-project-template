@@ -12,12 +12,13 @@ github_runner:
   - ubuntu-latest
 github_runner_clean: false
 github_runner_python_version:
-  - "3.12"
+  - "3.13"
 include_databricks: false
 include_docs: true
 include_notebooks: true
 include_sample_code: false
 line_ending: lf
+os_variant: trixie
 package_manager: uv
 precommit_tool: prek
 primary_branch: main
@@ -26,7 +27,7 @@ project_name: example-project
 python_package_command_line_name: example-project
 python_package_distribution_name: example-project
 python_package_import_name: example_project
-python_version: "3.12"
+python_version: "3.13"
 repository_name: example-project
 repository_namespace: twsl
 repository_provider: test.ghe.com

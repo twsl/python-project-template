@@ -116,6 +116,7 @@ The template uses the following variables to customize the project:
 | `copyright_year`                   | `2026`                                           |
 | `copyright_license`                | `MIT`                                            |
 | `python_version`                   | `3.13`                                           |
+| `os_variant`                      | `trixie`                                         |
 | `python_package_distribution_name` | `{{ project_name }}`                             |
 | `python_package_import_name`       | `{{ project_name }}`                             |
 | `python_package_command_line_name` | `{{ project_name }}`                             |
