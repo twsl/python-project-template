@@ -20,7 +20,13 @@
         "TOKSCALE_DEVICE_NAME": "dev-python-project-template"
     },
     "remoteEnv": {
-        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0",
+        "TOKSCALE_CONFIG_DIR": "/workspaces/python-project-template/.tokscale/",
+        "COPILOT_OTEL_ENABLED": "true",
+        "COPILOT_OTEL_EXPORTER_TYPE": "file",
+        "COPILOT_OTEL_FILE_EXPORTER_PATH": "/root/.copilot/otel/copilot-otel.jsonl",
+        "UV_SYSTEM_PYTHON": "1",
+        "UV_PROJECT_ENVIRONMENT": "/usr/local"
     },
     // Features to add to the dev container. More info: https://containers.dev/features.
     "features": {
