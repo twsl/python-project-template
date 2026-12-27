@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/twsl/python-project-template/actions/workflows/build.yaml/badge.svg)](https://github.com/twsl/python-project-template/actions/workflows/build.yaml)
 [![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-border.json)](https://github.com/copier-org/copier)
-[![Docs with MkDocs](https://img.shields.io/badge/MkDocs-docs?style=flat&logo=materialformkdocs&logoColor=white&color=%23526CFE)](https://squidfunk.github.io/mkdocs-material/)
+[![Docs with Zensical](https://img.shields.io/badge/Zensical-docs?style=flat&logo=zensical&logoColor=white&color=%23526CFE)](https://zensical.org/)
 [![linting: ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![security: bandit](https://img.shields.io/badge/security-bandit-yellow.svg)](https://github.com/PyCQA/bandit)
 [![Semantic Versions](https://img.shields.io/badge/%20%20%F0%9F%93%A6%F0%9F%9A%80-semantic--versions-e10079.svg)](https://github.com/twsl/python-project-template/releases)
@@ -48,7 +48,7 @@ copier copy --trust --vcs-ref=HEAD git+https://github.com/twsl/python-project-te
 - Everything is already set up for security checks, codestyle checks, code formatting, testing, linting, docker builds
 - Always up-to-date dependencies with [`@dependabot`](https://dependabot.com/).
 - Automatic release notes with [`Release Drafter`](https://github.com/marketplace/actions/release-drafter).
-- Documentation with [`MkDocs`](https://www.mkdocs.org/).
+- Documentation with [`Zensical`](https://zensical.org/).
 
 ### Open source community features
 

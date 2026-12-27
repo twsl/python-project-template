@@ -6,7 +6,7 @@
 [![Documentation](https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}/actions/workflows/docs.yaml/badge.svg)](https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}/actions/workflows/docs.yaml)
 <!--- [![PyPI - Package Version](https://img.shields.io/pypi/v/{{ repository_name }}?logo=pypi&style=flat&color=orange)](https://pypi.org/project/{{ repository_name }}/) -->
 <!--- [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/{{ repository_name }}?logo=pypi&style=flat&color=blue)](https://pypi.org/project/{{ repository_name }}/) -->
-[![Docs with MkDocs](https://img.shields.io/badge/MkDocs-docs?style=flat&logo=materialformkdocs&logoColor=white&color=%23526CFE)](https://squidfunk.github.io/mkdocs-material/)
+[![Docs with Zensical](https://img.shields.io/badge/Zensical-docs?style=flat&logo=zensical&logoColor=white&color=%23526CFE)](https://zensical.org/)
 {%- endif %}
 {% if package_manager == 'poetry' -%}
 [![Poetry](https://img.shields.io/endpoint?url=https://python-poetry.org/badge/v0.json)](https://python-poetry.org/)
@@ -77,11 +77,11 @@ import {{ python_package_import_name }}
 
 {% if package_manager == 'poetry' -%}
 ```bash
-poetry run mkdocs build -f ./mkdocs.yml -d ./_build/ --strict
+poetry run zensical build --clean --strict
 ```
 {%- elif package_manager == 'uv' -%}
 ```bash
-uv run mkdocs build -f ./mkdocs.yml -d ./_build/ --strict
+uv run zensical build --clean --strict
 ```
 {%- endif %}
 {% endif %}

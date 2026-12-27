@@ -141,7 +141,7 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
+# Zensical documentation
 /site
 _build/
 
@@ -170,23 +170,20 @@ cython_debug/
 #.idea/
 
 # default folders for storing artifacts excluded, but present for structure
-/data/
-/logs/
-/models/
-
-# documentation build folder
-_build/
+data/
+logs/
 
 # benchmarks
 .benchmarks/
 
-# codegraph
+# llm tools
 .codegraph/
-
-# tokscale
 .tokscale/
+{%- if include_sample_code %}
 
 # Pytorch Lightning Logs
 lightning_logs/
+{%- endif %}
 
+# Dynamic about files
 /src/*/__about__.py

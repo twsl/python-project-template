@@ -100,17 +100,11 @@ test = [
 ]
 {%- if include_docs %}
 docs = [
-    "mkdocs>=1.6.1",
-    "mkdocs-material>=9.8.3",
-    "mkdocs-git-revision-date-localized-plugin>=1.8.0",
-    "mkdocs-awesome-nav>=3.3.0",
-    "mkdocs-git-authors-plugin>=1.1.0",
-    "mkapi>=4.5.0",
-    "markdown-callouts>=0.4.0",
-    "pymdown-extensions>=14.0",
-    "pygments>=2.21.0",
+    "zensical>=0.1.8",
+    "mkdocstrings-python>=2.0.12",
 {%- if include_notebooks %}
-    "mkdocs-jupyter>=0.27.0",
+    "nbconvert>=7.2.9,<8",
+    "jupytext>=1.13.8,<2",
 {%- endif %}
 ]
 {%- endif %}
