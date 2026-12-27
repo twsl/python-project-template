@@ -1,15 +1,20 @@
-[build-system]{% if package_manager == 'poetry' %}
+[build-system]
+{% if package_manager == 'poetry' -%}
 requires = ["poetry-core>=1.0.0", "poetry-dynamic-versioning"]
-build-backend = "poetry_dynamic_versioning.backend"{% elif package_manager == 'uv'%}
+build-backend = "poetry_dynamic_versioning.backend"
+{%- elif package_manager == 'uv' -%}
 requires = ["hatchling", "uv-dynamic-versioning"]
 build-backend = "hatchling.build"
-{% endif %}
+{%- endif %}
+
 [project]
 name = "{{ python_package_distribution_name }}"
 requires-python = ">={{ python_version }}"
 description = "{{ project_description }}"
-readme = "README.md"{% if copyright_license != 'none' %}
-license = { text = "{{ copyright_license }}" }{% endif %}
+readme = "README.md"
+{%- if copyright_license != 'none' %}
+license = { text = "{{ copyright_license }}" }
+{%- endif %}
 authors = [
     { name = "{{ author_username }}", email = "{{ author_email }}" }
 ]
@@ -21,20 +26,23 @@ classifiers = [
 dynamic = [
     "version"
 ]
-dependencies = [{% if include_sample_code %}
+dependencies = [
+{%- if include_sample_code %}
     "torch>=2.15.0",
-    "lightning>=2.6.6"{% endif %}
+    "lightning>=2.6.6"
+{%- endif %}
 ]
 
 #[project.optional-dependencies]
 #extra = []
 
 [project.urls]
-homepage = {% if repository_provider == "github.com"%}"https://{{ repository_namespace }}.github.io/{{ repository_name }}/"{% else %}"https://pages.{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"{% endif %}
+homepage = {% if repository_provider == "github.com" %}"https://{{ repository_namespace }}.github.io/{{ repository_name }}/"{% else %}"https://pages.{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"{% endif %}
 repository = "https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"
-documentation = {% if repository_provider == "github.com"%}"https://{{ repository_namespace }}.github.io/{{ repository_name }}/"{% else %}"https://pages.{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"{% endif %}
+documentation = {% if repository_provider == "github.com" %}"https://{{ repository_namespace }}.github.io/{{ repository_name }}/"{% else %}"https://pages.{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"{% endif %}
 
-{% if package_manager == 'poetry' %}[tool.poetry]
+{% if package_manager == 'poetry' -%}
+[tool.poetry]
 version = "0.0.0"
 packages = [
     { include = "{{ python_package_import_name }}", from = "src" }
@@ -42,28 +50,44 @@ packages = [
 
 [tool.poetry.dependencies]
 python = "^{{ python_version }}"
-{% elif package_manager == 'uv'%}[tool.uv]
+{%- elif package_manager == 'uv' -%}
+[tool.uv]
 default-groups = "all"
 # default-groups = [
 #     "dev",
-#     "test",{% if include_docs %}
-#     "docs",{% endif %}
+#     "test",
+{%- if include_docs %}
+#     "docs",
+{%- endif %}
 #     "debug"
-# ]{% endif %}
+# ]
+{%- endif %}
 
 [dependency-groups]
 dev = [
     "ruff>=0.17.8",
-    {% if type_checker == 'pyright' %}"pyright>=1.1.414"{% elif type_checker == 'ty' %}"ty>=1.5.0"{% endif %},
-    "bandit>=1.9.4",{% if use_precommit %}
-    {% if precommit_tool == 'pre-commit' %}"pre-commit>=4.6.1"{% elif precommit_tool == 'prek' %}"prek>=0.6.1"{% endif %},{% endif %}
+{%- if type_checker == 'pyright' %}
+    "pyright>=1.1.414",
+{%- elif type_checker == 'ty' %}
+    "ty>=1.5.0",
+{%- endif %}
+    "bandit>=1.9.4",
+{%- if use_precommit %}
+{%- if precommit_tool == 'pre-commit' %}
+    "pre-commit>=4.6.1",
+{%- elif precommit_tool == 'prek' %}
+    "prek>=0.6.1",
+{%- endif %}
+{%- endif %}
     "vulture>=2.16",
-    "copier>=9.19.1",{% if include_notebooks %}
+    "copier>=9.19.1",
+{%- if include_notebooks %}
     "ipykernel>=7.4.0",
     "ipywidgets>=8.1.9",
     "ipython>=9.19.1",
     "jupytext>=1.19.8",
-    "nbconvert>=7.18.0",{% endif %}
+    "nbconvert>=7.18.0",
+{%- endif %}
 ]
 test = [
     "pytest==9.0.3",
@@ -73,7 +97,8 @@ test = [
     "pytest-cases>=3.10.1",
     "pytest-benchmark[aspect,histogram]>=5.3.1",
     "pytest-github-actions-annotate-failures>=0.4.3",
-]{% if include_docs %}
+]
+{%- if include_docs %}
 docs = [
     "mkdocs>=1.6.1",
     "mkdocs-material>=9.8.3",
@@ -83,9 +108,12 @@ docs = [
     "mkapi>=4.5.0",
     "markdown-callouts>=0.4.0",
     "pymdown-extensions>=14.0",
-    "pygments>=2.21.0",{% if include_notebooks %}
-    "mkdocs-jupyter>=0.27.0",{% endif %}
-]{% endif %}
+    "pygments>=2.21.0",
+{%- if include_notebooks %}
+    "mkdocs-jupyter>=0.27.0",
+{%- endif %}
+]
+{%- endif %}
 debug = [
     "ipdb>=0.13.13",
     "line-profiler>=5.1.0",
@@ -94,7 +122,8 @@ debug = [
 [project.scripts]
 {{ python_package_command_line_name }} = "{{ python_package_import_name }}.cli:main"
 
-{% if package_manager == 'poetry' %}[tool.poetry.requires-plugins]
+{% if package_manager == 'poetry' -%}
+[tool.poetry.requires-plugins]
 poetry-dynamic-versioning = { version = ">=1.0.0,<2.0.0", extras = ["plugin"] }
 
 [tool.poetry-dynamic-versioning.substitution]
@@ -118,7 +147,8 @@ initial-content = """
 # file generated by dynamic versioning during build when enabled
 __version__ = "1.0.0"
 """
-{% elif package_manager == 'uv'%}[tool.hatch.build.targets.sdist]
+{%- elif package_manager == 'uv' -%}
+[tool.hatch.build.targets.sdist]
 include = ["src/{{ python_package_import_name }}"]
 
 [tool.hatch.build.targets.wheel]
@@ -148,7 +178,8 @@ path = "src/{{ python_package_import_name }}/__about__.py"
 template = '''
 # file generated by dynamic versioning during build when enabled
 __version__ = "{version}"
-'''{% endif %}
+'''
+{%- endif %}
 
 [tool.pytest.ini_options]
 minversion = "8.0"
@@ -284,17 +315,20 @@ quote-style = "double"
 
 [tool.bandit.assert_used]
 skips = ['*_test.py', '*/test_*.py']
-{% if type_checker == 'pyright' %}
+
+{% if type_checker == 'pyright' -%}
 [tool.pyright]
 pythonVersion = "{{ python_version }}"
 pythonPlatform = "Linux"
 include = ["src"]
 reportMissingImports = true
-reportMissingTypeStubs = false{% elif type_checker == 'ty' %}
+reportMissingTypeStubs = false
+{%- elif type_checker == 'ty' -%}
 [tool.ty.environment]
 python-version = "{{ python_version }}"
 python-platform = "linux"
-root = ["./src"]{% endif %}
+root = ["./src"]
+{%- endif %}
 
 [tool.pre-commit-update.yaml]
 mapping = 2

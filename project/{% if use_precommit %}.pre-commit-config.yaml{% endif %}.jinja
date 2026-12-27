@@ -16,14 +16,16 @@ repos:
       - id: pre-commit-update
 {% if package_manager == 'poetry' %}
   - repo: https://github.com/python-poetry/poetry
-    rev: 2.4.1
+    rev: 2.5.3
     hooks:
       - id: poetry-lock
-      - id: poetry-check{% elif package_manager == 'uv'%}
+      - id: poetry-check
+{%- elif package_manager == 'uv' %}
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.17
+    rev: 0.14.0
     hooks:
-      - id: uv-lock{% endif %}
+      - id: uv-lock
+{%- endif %}
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -75,11 +77,13 @@ repos:
         args: [--verbose, --project=.]
         entry: poetry run pyright
         language: system
-        types: [python]{% elif type_checker == 'ty' %}
+        types: [python]
+{%- elif type_checker == 'ty' %}
   - repo: https://github.com/astral-sh/ty-pre-commit
     rev: v1.5.0
     hooks:
-      - id: ty{% endif %}
+      - id: ty
+{%- endif %}
 
   - repo: https://github.com/jendrikseipp/vulture
     rev: v2.16

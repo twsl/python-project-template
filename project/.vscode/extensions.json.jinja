@@ -1,7 +1,11 @@
 {
     "recommendations": [
         "ms-python.python",
-        {% if type_checker == 'pyright' %}"ms-python.vscode-pylance"{% elif type_checker == 'ty' %}"astral-sh.ty"{% endif %},
+{%- if type_checker == 'pyright' %}
+        "ms-python.vscode-pylance",
+{%- elif type_checker == 'ty' %}
+        "astral-sh.ty",
+{%- endif %}
         "ms-toolsai.jupyter",
         "GitHub.copilot-chat",
         "github.vscode-github-actions",
@@ -25,10 +29,14 @@
         "yahyabatulu.vscode-markdown-alert",
         "ms-vscode-remote.vscode-remote-extensionpack",
         "ms-azuretools.vscode-docker",
-        "uctakeoff.vscode-counter",{% if include_databricks %}
+        "uctakeoff.vscode-counter",
+{%- if include_databricks %}
         "databricks.databricks",
-        "paiqo.databricks-vscode",{% endif %}{% if self_signed %}
-        "ukoloff.win-ca",{% endif %}
+        "paiqo.databricks-vscode",
+{%- endif %}
+{%- if self_signed %}
+        "ukoloff.win-ca",
+{%- endif %}
         "redhat.vscode-yaml",
         "sebastienfi.dead-code-finder"
     ]

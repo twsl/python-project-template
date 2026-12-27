@@ -79,6 +79,8 @@ You can update the template in your destination folder with:
 copier update --trust -A --vcs-ref=HEAD
 ```
 
+The template and generated repositories use automated SPEC 0 workflows that update dependency floors and GitHub Actions files. Configure a repository secret named `PAT` with permission to update workflows. Projects that enable `copier_auto_update` use the same secret for automatic Copier update pull requests.
+
 ### Development
 
 The devcontainer is already set up for you, just open the project in VSCode and you will be prompted to open the project in the devcontainer.

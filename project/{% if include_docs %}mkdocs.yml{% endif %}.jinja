@@ -70,8 +70,10 @@ extra:
   generator: false
 
 plugins:
-  - search{% if include_notebooks %}
-  - mkdocs-jupyter{% endif %}
+  - search
+{%- if include_notebooks %}
+  - mkdocs-jupyter
+{%- endif %}
   - mkapi
   - awesome-nav
   - tags

@@ -188,3 +188,5 @@ _build/
 
 # Pytorch Lightning Logs
 lightning_logs/
+
+/src/*/__about__.py

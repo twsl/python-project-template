@@ -5,10 +5,14 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-{% if 'road-runner' in github_runner %}{% set github_runner = [github_runner_ghec] %}{% endif %}{% raw %}
+{% if 'road-runner' in github_runner -%}
+{% set github_runner = [github_runner_ghec] -%}
+{%- endif %}
+{% raw -%}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true{% endraw %}
+  cancel-in-progress: true
+{%- endraw %}
 
 jobs:
   build-and-test:
@@ -19,8 +23,10 @@ jobs:
       checks: write
       pull-requests: write
     strategy:
-      fail-fast: true{% if github_rate_limit %}
-      max-parallel: 1 # try to to avoid rate limiting{% endif %}
+      fail-fast: true
+{%- if github_rate_limit %}
+      max-parallel: 1 # try to to avoid rate limiting
+{%- endif %}
       matrix:
         python-version: {{ github_runner_python_version|tojson }}
     runs-on: {{ github_runner|tojson }}
@@ -32,15 +38,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0{% if github_runner_clean %}
+          fetch-depth: 0
+{%- if github_runner_clean %}
 
       - name: Free Disk Space
-        uses: twsl/gha-free-disk-space@v1{% endif %}
+        uses: twsl/gha-free-disk-space@v1
+{%- endif %}
 
       {% raw %}- name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}{% endraw %}{% if package_manager == 'poetry' %}
+          python-version: ${{ matrix.python-version }}{% endraw %}
+{%- if package_manager == 'poetry' %}
 #          cache: 'poetry'
 
       - name: Install Poetry
@@ -62,7 +71,8 @@ jobs:
           restore-keys: venv-${{ runner.os }}-${{ matrix.python-version }}-{% endraw %}
 
       - name: Install dependencies
-        run: poetry install --no-interaction --all-extras{% elif package_manager == 'uv'%}
+        run: poetry install --no-interaction --all-extras
+{%- elif package_manager == 'uv' %}
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -71,25 +81,31 @@ jobs:
           cache-dependency-glob: "**/uv.lock"
 
       - name: Install dependencies
-        run: uv sync --all-groups --all-extras --frozen{%endif %}{% if use_precommit %}{% if precommit_tool == 'pre-commit' %}
+        run: uv sync --all-groups --all-extras --frozen
+{%- endif %}
+{%- if use_precommit %}
+{%- if precommit_tool == 'pre-commit' %}
 
       - name: Run pre-commit
         uses: pre-commit/action@v3
         continue-on-error: true
-        env:{% elif precommit_tool == 'prek' %}
+        env:
+{%- elif precommit_tool == 'prek' %}
 
       - name: Run prek
         uses: j178/prek-action@v2
         continue-on-error: true
-        env:{% endif %}{% endif %}{% if package_manager == 'poetry'%}
+        env:
+{%- endif %}
+{%- if package_manager == 'poetry' %}
           SKIP: poetry-lock,pre-commit-update
-
-      - name: Build dependencies
-        run: poetry build{% elif package_manager == 'uv'%}
+{%- elif package_manager == 'uv' %}
           SKIP: uv-lock,pre-commit-update
+{%- endif %}
+{%- endif %}
 
       - name: Build dependencies
-        run: uv build{% endif %}
+        run: {{ package_manager }} build
 
       - name: Upload dist
         uses: actions/upload-artifact@v7

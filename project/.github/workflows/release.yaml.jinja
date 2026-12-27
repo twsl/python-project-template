@@ -7,7 +7,9 @@ on:
 
 env:
   python-version: "{{ python_version }}"
-{% if 'road-runner' in github_runner %}{% set github_runner = [github_runner_ghec] %}{% endif %}
+{% if 'road-runner' in github_runner -%}
+{% set github_runner = [github_runner_ghec] -%}
+{%- endif %}
 jobs:
   release:
     name: Release package
@@ -16,15 +18,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0{% if github_runner_clean %}
+          fetch-depth: 0
+{%- if github_runner_clean %}
 
       - name: Free Disk Space
-        uses: twsl/gha-free-disk-space@v1{% endif %}
+        uses: twsl/gha-free-disk-space@v1
+{%- endif %}
 
       {% raw %}- name: Set up Python ${{ env.python-version }}
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ env.python-version }}{% endraw %}{% if package_manager == 'poetry' %}
+          python-version: ${{ env.python-version }}{% endraw %}
+{%- if package_manager == 'poetry' %}
 
       - name: Install Poetry
         uses: snok/install-poetry@v1
@@ -53,7 +58,8 @@ jobs:
 
       - name: Build
         run: |
-          poetry build{% elif package_manager == 'uv'%}
+          poetry build
+{%- elif package_manager == 'uv' %}
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -65,7 +71,8 @@ jobs:
         run: uv sync --all-groups --all-extras --frozen
 
       - name: Build dependencies
-        run: uv build{%endif %}
+        run: uv build
+{%- endif %}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

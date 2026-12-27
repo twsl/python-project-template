@@ -4,11 +4,11 @@
 
 version: 2
 
-updates:{% if repository_provider == "github.com"%}
+updates:
   - package-ecosystem: devcontainers
     directory: /
     schedule:
-      interval: weekly{% endif %}
+      interval: weekly
 
   - package-ecosystem: github-actions
     directory: /
@@ -16,8 +16,8 @@ updates:{% if repository_provider == "github.com"%}
       interval: weekly
     allow:
       - dependency-type: all
-    open-pull-requests-limit: 50{% if package_manager == 'poetry' %}
-
+    open-pull-requests-limit: 50
+{% if package_manager == 'poetry' %}
   - package-ecosystem: pip
     directory: /
     schedule:
@@ -25,8 +25,8 @@ updates:{% if repository_provider == "github.com"%}
     allow:
       - dependency-type: production
       - dependency-type: development
-    open-pull-requests-limit: 50{% elif package_manager == 'uv'%}
-
+    open-pull-requests-limit: 50
+{%- elif package_manager == 'uv' %}
   - package-ecosystem: uv
     directory: /
     schedule:
@@ -34,4 +34,4 @@ updates:{% if repository_provider == "github.com"%}
     allow:
       - dependency-type: production
       - dependency-type: development
-    {% endif %}
+{%- endif %}

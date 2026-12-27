@@ -6,7 +6,9 @@ on:
     # branches to consider in the event; optional, defaults to all
     branches:
       - main
-{% if 'road-runner' in github_runner %}{% set github_runner = [github_runner_ghec] %}{% endif %}
+{% if 'road-runner' in github_runner -%}
+{% set github_runner = [github_runner_ghec] -%}
+{%- endif %}
 jobs:
   update_release_draft:
     permissions:
@@ -17,12 +19,14 @@ jobs:
       pull-requests: write
     runs-on: {{ github_runner|tojson }}
 
-    steps:{% if repository_provider != 'github.com'%}
+    steps:
+{%- if repository_provider != 'github.com' %}
       # (Optional) GitHub Enterprise requires GHE_HOST variable set
       - name: Set GHE_HOST{% raw %}
         run: |
           echo "GHE_HOST=${GITHUB_SERVER_URL##https:\/\/}" >> "$GITHUB_ENV"
-{% endraw %}{% endif %}
+{% endraw %}
+{%- endif %}
       # Drafts your next Release notes as Pull Requests are merged into "main"
       - uses: release-drafter/release-drafter@v7
         with:

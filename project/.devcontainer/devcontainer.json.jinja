@@ -25,13 +25,18 @@
         "TOKSCALE_CONFIG_DIR": "/workspaces/{{ project_name }}/.tokscale/",
         "COPILOT_OTEL_ENABLED": "true",
         "COPILOT_OTEL_EXPORTER_TYPE": "file",
-        "COPILOT_OTEL_FILE_EXPORTER_PATH": "/root/.copilot/otel/copilot-otel.jsonl",{% if self_signed %}
-        "NODE_TLS_REJECT_UNAUTHORIZED": "0", // https://github.com/microsoft/vscode-remote-release/issues/6092{% endif %}{% if package_manager == 'poetry' %}
-        "POETRY_DYNAMIC_VERSIONING_BYPASS": "1.0.0"{% elif package_manager == 'uv'%}
+        "COPILOT_OTEL_FILE_EXPORTER_PATH": "/root/.copilot/otel/copilot-otel.jsonl",
+{%- if self_signed %}
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0", // https://github.com/microsoft/vscode-remote-release/issues/6092
+{%- endif %}
+{%- if package_manager == 'poetry' %}
+        "POETRY_DYNAMIC_VERSIONING_BYPASS": "1.0.0"
+{%- elif package_manager == 'uv' %}
         "UV_SYSTEM_PYTHON": "1",
         "UV_PROJECT_ENVIRONMENT": "/usr/local",
         // Disable dynamic versioning during development
-        "UV_DYNAMIC_VERSIONING_BYPASS": "1.0.0"{% endif %}
+        "UV_DYNAMIC_VERSIONING_BYPASS": "1.0.0"
+{%- endif %}
     },
     // Features to add to the dev container. More info: https://containers.dev/features.
     "features": {
@@ -42,8 +47,10 @@
         "ghcr.io/devcontainers/features/git:1": {},
         "ghcr.io/devcontainers-extra/features/ripgrep:1": {},
         "ghcr.io/devcontainers-extra/features/bun:1": {},
-        "ghcr.io/devcontainers-extra/features/actionlint:1": {},{% if use_precommit %}
-        "ghcr.io/devcontainers-extra/features/pre-commit:2": {},{% endif %}
+        "ghcr.io/devcontainers-extra/features/actionlint:1": {},
+{%- if use_precommit %}
+        "ghcr.io/devcontainers-extra/features/pre-commit:2": {},
+{%- endif %}
         "ghcr.io/dhoeric/features/act:1": {}
     },
     // Use 'forwardPorts' to make a list of ports inside the container available locally.
@@ -107,8 +114,10 @@
                 "autoDocstring.docstringFormat": "google-notypes",
                 "autoDocstring.guessTypes": true,
                 "autoDocstring.generateDocstringOnEnter": true,
-                "autoDocstring.startOnNewLine": true,{% if self_signed %}
-                "http.proxyStrictSSL": false, // required for self signed certificates{% endif %}
+                "autoDocstring.startOnNewLine": true,
+{%- if self_signed %}
+                "http.proxyStrictSSL": false, // required for self signed certificates
+{%- endif %}
                 "telemetry.telemetryLevel": "off",
                 "files.eol": {% if line_ending == "lf" %}"\n",{% elif line_ending == "crlf" %}"\r\n",{% endif %}
                 "code-eol.highlightNonDefault": true,
@@ -119,7 +128,11 @@
             // Add the IDs of extensions you want installed when the container is created.
             "extensions": [
                 "ms-python.python",
-                {% if type_checker == 'pyright' %}"ms-python.vscode-pylance"{% elif type_checker == 'ty' %}"astral-sh.ty"{% endif %},
+{%- if type_checker == 'pyright' %}
+                "ms-python.vscode-pylance",
+{%- elif type_checker == 'ty' %}
+                "astral-sh.ty",
+{%- endif %}
                 "ms-toolsai.jupyter",
                 "GitHub.copilot-chat",
                 "github.vscode-github-actions",
@@ -144,10 +157,14 @@
                 "ms-vscode-remote.vscode-remote-extensionpack",
                 "ms-azuretools.vscode-docker",
                 "docker.docker",
-                "uctakeoff.vscode-counter",{% if include_databricks %}
+                "uctakeoff.vscode-counter",
+{%- if include_databricks %}
                 "databricks.databricks",
-                "paiqo.databricks-vscode",{% endif %}{% if self_signed %}
-                "ukoloff.win-ca",{% endif %}
+                "paiqo.databricks-vscode",
+{%- endif %}
+{%- if self_signed %}
+                "ukoloff.win-ca",
+{%- endif %}
                 "redhat.vscode-yaml",
                 "sebastienfi.dead-code-finder"
             ]

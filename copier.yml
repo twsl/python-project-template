@@ -20,6 +20,20 @@ _message_before_copy: |
 _message_after_copy: |
   Your project "{{ project_name }}" has been created successfully!
 
+_tasks:
+  - command:
+      - git
+      - init
+      - --initial-branch
+      - "{{ primary_branch }}"
+    when: "{{ _copier_operation == 'copy' }}"
+  - command:
+      - git
+      - add
+      - --force
+      - src/{{ python_package_import_name }}/__about__.py
+    when: "{{ _copier_operation == 'copy' }}"
+
 # PROMPTS --------------------------------
 custom_install:
   help: Would you like to use simple (default tooling) or customized installation?
