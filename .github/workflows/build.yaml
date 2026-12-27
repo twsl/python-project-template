@@ -7,11 +7,36 @@ on:
 
 env:
   PROJECT_NAME: example-project
-  DOCS_LIBRARY: mkdocs
+  DOCS_LIBRARY: zensical
 
 jobs:
+  template-tests:
+    name: Template Automation Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: "**/uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --all-groups --all-extras --frozen
+
+      - name: Run template automation tests
+        run: uv run python -m unittest discover -s tests/unit -p 'test_*.py'
+
   build:
     name: Build ${{ matrix.runner }} ${{ matrix.answers_variant }}
+    needs: template-tests
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: true
@@ -35,7 +60,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -75,7 +100,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Install uv
         if: needs.build.outputs.answers_variant == 'uv'
@@ -144,4 +169,4 @@ jobs:
           git diff --exit-code -- .
 
       - name: Build generated project documentation
-        run: ${{ needs.build.outputs.answers_variant }} run ${{ env.DOCS_LIBRARY }} build
+        run: ${{ needs.build.outputs.answers_variant }} run ${{ env.DOCS_LIBRARY }} build --clean --strict
