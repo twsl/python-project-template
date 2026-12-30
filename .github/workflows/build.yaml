@@ -15,7 +15,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: true
-      matrix:
+      matrix: &build-matrix
         runner: [ubuntu-latest, windows-latest]
         answers_variant: ["uv", "poetry"]
     outputs:
@@ -58,9 +58,12 @@ jobs:
         if: ${{ always() }}
 
   template-tests:
-    name: Template Tests ${{ needs.build.outputs.os }} ${{ needs.build.outputs.answers_variant }}
+    name: Template Tests ${{ matrix.runner }} ${{ matrix.answers_variant }}
     needs: build
-    runs-on: ${{ needs.build.outputs.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix: *build-matrix
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -68,8 +71,8 @@ jobs:
       - name: Download generated project
         uses: actions/download-artifact@v7
         with:
-          name: copier-results-${{ needs.build.outputs.os }}-${{ needs.build.outputs.answers_variant }}
-          path: ./dist${{ needs.build.outputs.answers_variant == 'poetry' && '-poetry' || '' }}
+          name: copier-results-${{ runner.os }}-${{ matrix.answers_variant }}
+          path: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -86,12 +89,15 @@ jobs:
         run: uv sync --all-groups --all-extras --frozen
 
       - name: Run template tests
-        run: uv run pytest tests/unit tests/integration --answers-variant ${{ needs.build.outputs.answers_variant }}
+        run: uv run pytest tests/unit tests/integration --answers-variant ${{ matrix.answers_variant }}
 
   test:
-    name: Test ${{ needs.build.outputs.os }} ${{ needs.build.outputs.answers_variant }}
+    name: Test ${{ matrix.runner }} ${{ matrix.answers_variant }}
     needs: build
-    runs-on: ${{ needs.build.outputs.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix: *build-matrix
     defaults:
       run:
         shell: bash
@@ -100,8 +106,8 @@ jobs:
       - name: Download generated project
         uses: actions/download-artifact@v8
         with:
-          name: copier-results-${{ needs.build.outputs.os }}-${{ needs.build.outputs.answers_variant }}
-          path: ./dist${{ needs.build.outputs.answers_variant == 'poetry' && '-poetry' || '' }}
+          name: copier-results-${{ runner.os }}-${{ matrix.answers_variant }}
+          path: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -109,14 +115,14 @@ jobs:
           python-version: "3.13"
 
       - name: Install uv
-        if: needs.build.outputs.answers_variant == 'uv'
+        if: matrix.answers_variant == 'uv'
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: "**/uv.lock"
 
       - name: Install Poetry
-        if: needs.build.outputs.answers_variant == 'poetry'
+        if: matrix.answers_variant == 'poetry'
         uses: snok/install-poetry@v1
         with:
           virtualenvs-create: true
@@ -125,10 +131,11 @@ jobs:
       - name: Lint generated GitHub Actions workflows
         uses: raven-actions/actionlint@v2
         with:
-          files: "./.github/workflows/*.yaml"
+          files: "./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}/.github/workflows/*.yaml"
           fail-on-error: true
 
       - name: Prepare generated project Git validation
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
         run: |
           git init -q
           git config user.email "ci@example.invalid"
@@ -137,35 +144,41 @@ jobs:
           git commit -qm "CI generated project validation"
 
       - name: Install generated project dependencies
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
         run: |
-          if [[ "${{ needs.build.outputs.answers_variant }}" == "uv" ]]; then
+          if [[ "${{ matrix.answers_variant }}" == "uv" ]]; then
             uv sync --all-groups --all-extras
           else
             poetry install --no-interaction --all-extras
           fi
 
       - name: Check generated project lockfile
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
         run: |
-          if [[ "${{ needs.build.outputs.answers_variant }}" == "uv" ]]; then
+          if [[ "${{ matrix.answers_variant }}" == "uv" ]]; then
             uv lock --check
           else
             poetry check --lock
           fi
 
       - name: Build generated project
-        run: ${{ needs.build.outputs.answers_variant }} build
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
+        run: ${{ matrix.answers_variant }} build
 
       - name: Run generated project tests
-        run: ${{ needs.build.outputs.answers_variant }} run pytest -c pyproject.toml
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
+        run: ${{ matrix.answers_variant }} run pytest -c pyproject.toml
 
       - name: Run generated project CLI
-        run: ${{ needs.build.outputs.answers_variant }} run ${{ env.PROJECT_NAME }} --help
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
+        run: ${{ matrix.answers_variant }} run ${{ env.PROJECT_NAME }} --help
 
       - name: Run generated project hooks
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
         env:
-          SKIP: pre-commit-update,${{ needs.build.outputs.answers_variant == 'uv' && 'uv-lock' || 'poetry-lock,poetry-check' }}
+          SKIP: pre-commit-update,${{ matrix.answers_variant == 'uv' && 'uv-lock' || 'poetry-lock,poetry-check' }}
         run: |
-          if [[ "${{ needs.build.outputs.answers_variant }}" == "uv" ]]; then
+          if [[ "${{ matrix.answers_variant }}" == "uv" ]]; then
             uvx prek run --all-files
             uvx prek run --all-files
           else
@@ -175,4 +188,5 @@ jobs:
           git diff --exit-code -- .
 
       - name: Build generated project documentation
-        run: ${{ needs.build.outputs.answers_variant }} run ${{ env.DOCS_LIBRARY }} build --clean --strict
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
+        run: ${{ matrix.answers_variant }} run ${{ env.DOCS_LIBRARY }} build --clean --strict
