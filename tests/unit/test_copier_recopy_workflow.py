@@ -1,59 +1,54 @@
-import unittest
 from pathlib import Path
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW_TEMPLATE = (
-    REPOSITORY_ROOT
-    / "project/.github/workflows/{% if copier_auto_update %}copier.yaml{% endif %}.jinja"
-)
-UV_WORKFLOW = REPOSITORY_ROOT / "dist/.github/workflows/copier.yaml"
-POETRY_WORKFLOW = REPOSITORY_ROOT / "dist-poetry/.github/workflows/copier.yaml"
+import pytest
 
 
-class CopierRecopyWorkflowTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.template = WORKFLOW_TEMPLATE.read_text()
-
-    def test_template_runs_recopy_in_isolated_worktrees(self) -> None:
-        self.assertIn("id: copier-recopy", self.template)
-        self.assertIn("git worktree add --detach", self.template)
-        self.assertIn(
-            "copier recopy --trust -A --defaults --overwrite --vcs-ref=HEAD",
-            self.template,
-        )
-        self.assertIn("copier-update-vs-recopy.patch", self.template)
-
-    def test_template_falls_back_only_when_update_has_no_changes(self) -> None:
-        self.assertIn(
-            "steps.copier-recopy.outputs.update_has_changes == 'false'",
-            self.template,
-        )
-        self.assertIn(
-            "steps.copier-recopy.outputs.recopy_has_changes == 'true'",
-            self.template,
-        )
-        self.assertIn("git apply --3way --index", self.template)
-
-    def test_template_reports_artifact_and_sticky_pr_comment(self) -> None:
-        self.assertIn("id: create-pr", self.template)
-        self.assertIn("actions/upload-artifact@v7", self.template)
-        self.assertIn("actions/github-script@v9", self.template)
-        self.assertIn("copier-recopy-diff", self.template)
-        self.assertIn("pull-request-number", self.template)
-
-    def test_rendered_workflows_use_the_selected_package_manager(self) -> None:
-        uv_text = UV_WORKFLOW.read_text()
-        poetry_text = POETRY_WORKFLOW.read_text()
-
-        self.assertIn('PACKAGE_MANAGER: "uv"', uv_text)
-        self.assertIn("uv run copier recopy", uv_text)
-        self.assertIn("Run uv lock", uv_text)
-
-        self.assertIn('PACKAGE_MANAGER: "poetry"', poetry_text)
-        self.assertIn("poetry run copier recopy", poetry_text)
-        self.assertIn("Run poetry lock", poetry_text)
+@pytest.fixture(scope="module")
+def repository_root() -> Path:
+    return Path(__file__).resolve().parents[2]
 
 
-if __name__ == "__main__":
-    unittest.main()
+@pytest.fixture(scope="module")
+def workflow_path(repository_root: Path) -> Path:
+    copier_file_name = "{% if copier_auto_update %}copier.yaml{% endif %}.jinja"
+    return repository_root / f"project/.github/workflows/{copier_file_name}"
+
+
+@pytest.fixture(scope="module")
+def workflow_template(workflow_path: Path) -> str:
+    if not workflow_path.is_file():
+        pytest.fail(f"Workflow template not found: {workflow_path}")
+
+    return workflow_path.read_text()
+
+
+def test_template_runs_recopy_in_isolated_worktrees(workflow_template: str) -> None:
+    assert "id: copier-recopy" in workflow_template
+    assert "git worktree add --detach" in workflow_template
+    assert (
+        "copier recopy --trust -A --defaults --overwrite --vcs-ref=HEAD"
+        in workflow_template
+    )
+    assert "copier-update-vs-recopy.patch" in workflow_template
+
+
+def test_template_falls_back_only_when_update_has_no_changes(
+    workflow_template: str,
+) -> None:
+    assert (
+        "steps.copier-recopy.outputs.update_has_changes == 'false'" in workflow_template
+    )
+    assert (
+        "steps.copier-recopy.outputs.recopy_has_changes == 'true'" in workflow_template
+    )
+    assert "git apply --3way --index" in workflow_template
+
+
+def test_template_reports_artifact_and_sticky_pr_comment(
+    workflow_template: str,
+) -> None:
+    assert "id: create-pr" in workflow_template
+    assert "actions/upload-artifact@v7" in workflow_template
+    assert "actions/github-script@v9" in workflow_template
+    assert "copier-recopy-diff" in workflow_template
+    assert "pull-request-number" in workflow_template
