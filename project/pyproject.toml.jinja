@@ -28,7 +28,7 @@ dynamic = [
 ]
 dependencies = [
 {%- if include_sample_code %}
-    "torch>=2.15.0",
+    "torch>=2.16.0",
     "lightning>=2.6.6"
 {%- endif %}
 ]
@@ -76,11 +76,11 @@ dev = [
 {%- if precommit_tool == 'pre-commit' %}
     "pre-commit>=4.6.1",
 {%- elif precommit_tool == 'prek' %}
-    "prek>=0.6.1",
+    "prek>=0.6.2",
 {%- endif %}
 {%- endif %}
     "vulture>=2.16",
-    "copier>=9.19.1",
+    "copier>=9.19.3",
 {%- if include_notebooks %}
     "ipykernel>=7.4.0",
     "ipywidgets>=8.1.9",
