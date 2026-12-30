@@ -221,12 +221,14 @@ jobs:
             fi
           } > copier-recopy-comment.md
 
-          echo "update_has_changes=$UPDATE_HAS_CHANGES" >> "$GITHUB_OUTPUT"
-          echo "recopy_has_changes=$RECOPY_HAS_CHANGES" >> "$GITHUB_OUTPUT"
-          echo "recopy_status=$RECOPY_STATUS" >> "$GITHUB_OUTPUT"
-          echo "update_file_count=$UPDATE_FILE_COUNT" >> "$GITHUB_OUTPUT"
-          echo "recopy_file_count=$RECOPY_FILE_COUNT" >> "$GITHUB_OUTPUT"
-          echo "different_file_count=$EXACT_FILE_COUNT" >> "$GITHUB_OUTPUT"
+          {
+            echo "update_has_changes=$UPDATE_HAS_CHANGES"
+            echo "recopy_has_changes=$RECOPY_HAS_CHANGES"
+            echo "recopy_status=$RECOPY_STATUS"
+            echo "update_file_count=$UPDATE_FILE_COUNT"
+            echo "recopy_file_count=$RECOPY_FILE_COUNT"
+            echo "different_file_count=$EXACT_FILE_COUNT"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Use recopy when update has no changes
         if: steps.copier-recopy.outputs.update_has_changes == 'false' && steps.copier-recopy.outputs.recopy_has_changes == 'true'
