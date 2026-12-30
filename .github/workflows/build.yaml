@@ -58,9 +58,9 @@ jobs:
         if: ${{ always() }}
 
   template-tests:
-    name: Template Tests ${{ needs.build.outputs.answers_variant }}
+    name: Template Tests ${{ needs.build.outputs.os }} ${{ needs.build.outputs.answers_variant }}
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.build.outputs.runner }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -89,9 +89,9 @@ jobs:
         run: uv run pytest tests/unit tests/integration --answers-variant ${{ needs.build.outputs.answers_variant }}
 
   test:
-    name: Test ${{ needs.build.outputs.runner }} ${{ needs.build.outputs.answers_variant }}
+    name: Test ${{ needs.build.outputs.os }} ${{ needs.build.outputs.answers_variant }}
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.build.outputs.runner }}
     defaults:
       run:
         shell: bash
@@ -101,7 +101,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: copier-results-${{ needs.build.outputs.os }}-${{ needs.build.outputs.answers_variant }}
-          path: ./
+          path: ./dist${{ needs.build.outputs.answers_variant == 'poetry' && '-poetry' || '' }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
