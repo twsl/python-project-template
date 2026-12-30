@@ -47,7 +47,7 @@ jobs:
         run: uv sync --all-groups --all-extras --frozen
 
       - name: Render generated project
-        run: uv run copier copy ./ ./dist --data-file "./.github/assets/.copier-answers-${{ matrix.answers_variant }}.yml" -f --vcs-ref=HEAD
+        run: uv run copier copy ./ ./dist --trust --data-file "./.github/assets/.copier-answers-${{ matrix.answers_variant }}.yml" -f --vcs-ref=HEAD
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
