@@ -131,7 +131,7 @@ jobs:
       - name: Install generated project dependencies
         run: |
           if [[ "${{ needs.build.outputs.answers_variant }}" == "uv" ]]; then
-            uv sync --all-groups --all-extras --frozen
+            uv sync --all-groups --all-extras
           else
             poetry install --no-interaction --all-extras
           fi
