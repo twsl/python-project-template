@@ -43,10 +43,10 @@ documentation = {% if repository_provider == "github.com" %}"https://{{ reposito
 
 {% if package_manager == 'poetry' -%}
 [tool.poetry]
-version = "0.0.0"
 packages = [
     { include = "{{ python_package_import_name }}", from = "src" }
 ]
+version = "1.0.0"
 
 [tool.poetry.dependencies]
 python = "^{{ python_version }}"
