@@ -133,7 +133,7 @@ jobs:
           git init -q
           git config user.email "ci@example.invalid"
           git config user.name "CI"
-          git add -f -A -- . ':(exclude).venv/**' ':(exclude)dist/**' ':(exclude)build/**' ':(exclude)*.whl' ':(exclude)*.tar.gz'
+          git add -f -A -- . ':(exclude).venv/**' ':(exclude)dist/**' ':(exclude)build/**' ':(exclude)*.whl' ':(exclude)*.tar.gz' ':(exclude,glob)src/**/__about__.py'
           git commit -qm "CI generated project validation"
 
       - name: Install generated project dependencies
@@ -163,7 +163,7 @@ jobs:
 
       - name: Run generated project hooks
         env:
-          SKIP: pre-commit-update,uv-lock,poetry-lock,poetry-check
+          SKIP: pre-commit-update,${{ needs.build.outputs.answers_variant == 'uv' && 'uv-lock' || 'poetry-lock,poetry-check' }}
         run: |
           if [[ "${{ needs.build.outputs.answers_variant }}" == "uv" ]]; then
             uvx prek run --all-files
