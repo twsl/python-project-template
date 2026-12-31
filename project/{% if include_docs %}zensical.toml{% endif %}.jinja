@@ -2,14 +2,16 @@
 site_name = "{{ project_name }}"
 repo_url = "https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"
 repo_name = "{{ repository_namespace }}/{{ repository_name }}"
-edit_uri = "edit/main/docs/"
+edit_uri = "edit/{{ primary_branch }}/docs/"
 copyright = "Copyright &copy; {{ copyright_year }} {{ author_username }}"
 site_dir = "_build"
 docs_dir = "docs"
 extra_css = ["styles/extra.css"]
 nav = [
   { "Home" = "index.md" },
+{%- if include_notebooks %}
   { "Examples" = "notebooks/index.md" },
+{%- endif %}
 ]
 
 [project.extra]
