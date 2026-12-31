@@ -140,7 +140,7 @@ jobs:
           git init -q
           git config user.email "ci@example.invalid"
           git config user.name "CI"
-          git add -f -A -- . ':(exclude).venv/**' ':(exclude)dist/**' ':(exclude)build/**' ':(exclude)*.whl' ':(exclude)*.tar.gz' ':(exclude,glob)src/**/__about__.py'
+          git add -f -A -- . ':(exclude).venv/**' ':(exclude)dist/**' ':(exclude)build/**' ':(exclude)*.whl' ':(exclude)*.tar.gz'
           git commit -qm "CI generated project validation"
 
       - name: Install generated project dependencies

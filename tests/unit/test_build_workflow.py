@@ -2,9 +2,19 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 BUILD_WORKFLOW = REPOSITORY_ROOT / ".github/workflows/build.yaml"
+COPIER_CONFIG = REPOSITORY_ROOT / "copier.yml"
 
 
-def test_generated_project_validation_ignores_expected_version_changes() -> None:
+def test_copier_stages_dynamic_version_file() -> None:
+    copier_config = COPIER_CONFIG.read_text()
+
+    assert (
+        "      - --force\n"
+        "      - src/{{ python_package_import_name }}/__about__.py" in copier_config
+    )
+
+
+def test_generated_project_validation_uses_stable_version_file() -> None:
     workflow = BUILD_WORKFLOW.read_text()
 
     preparation_step = workflow.split(
@@ -14,7 +24,8 @@ def test_generated_project_validation_ignores_expected_version_changes() -> None
         "working-directory: ./dist${{ matrix.answers_variant == 'poetry' "
         "&& '-poetry' || '' }}" in preparation_step
     )
-    assert "':(exclude,glob)src/**/__about__.py'" in preparation_step
+    assert "git add -f -A --" in preparation_step
+    assert "':(exclude,glob)src/**/__about__.py'" not in preparation_step
 
     hook_step = workflow.split("- name: Run generated project hooks", 1)[1]
     assert "SKIP: pre-commit-update,${{" in hook_step
