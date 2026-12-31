@@ -128,7 +128,7 @@ The template uses the following variables to customize the project:
 | `use_precommit`                    | `true`                                           |
 | `precommit_tool`                   | `prek`                                           |
 | `include_docs`                     | `true`                                           |
-| `include_notebooks`                | `true`                                           |
+| `include_notebooks`                | `{{ include_docs }}`                             |
 | `include_databricks`               | `false`                                          |
 | `github_runner_python_version`     | `[3.13]`                                         |
 | `github_runner`                    | `ubuntu-latest`                                  |
