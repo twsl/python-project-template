@@ -328,3 +328,12 @@ copier_auto_update:
     yes: true
     no: false
   when: "{{ custom_install }}"
+
+copier_auto_update_frequency:
+  help: How often should the Copier template update run?
+  type: str
+  default: daily
+  choices:
+    daily: daily
+    weekly: weekly
+  when: "{{ custom_install and copier_auto_update }}"

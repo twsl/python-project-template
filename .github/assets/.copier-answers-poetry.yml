@@ -3,6 +3,7 @@ _src_path: ./
 author_email: 45483159+twsl@users.noreply.github.com
 author_username: twsl
 copier_auto_update: true
+copier_auto_update_frequency: weekly
 copyright_holder: twsl
 copyright_holder_email: 45483159+twsl@users.noreply.github.com
 copyright_license: MIT

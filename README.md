@@ -138,5 +138,6 @@ The template uses the following variables to customize the project:
 | `include_sample_code`              | `false`                                          |
 | `self_signed`                      | `false`                                          |
 | `copier_auto_update`               | `false`                                          |
+| `copier_auto_update_frequency`     | `daily`                                          |
 
 All input values will be saved in the `.copier-answers.yml`
