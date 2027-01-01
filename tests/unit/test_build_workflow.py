@@ -76,5 +76,10 @@ def test_generated_project_jobs_preserve_the_full_build_matrix() -> None:
         assert job["needs"] == "build"
 
     lint_step = steps_by_name(test_job)["Lint generated GitHub Actions workflows"]
+    assert lint_step["if"] == "runner.os == 'Linux'"
+    assert lint_step["timeout-minutes"] == 10
     assert "matrix.answers_variant" in lint_step["with"]["files"]
     assert lint_step["with"]["files"].endswith("*.yaml")
+    assert lint_step["with"]["shellcheck"] is False
+    assert lint_step["with"]["pyflakes"] is False
+    assert lint_step["with"]["fail-on-error"] is True

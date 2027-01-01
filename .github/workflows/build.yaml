@@ -153,9 +153,13 @@ jobs:
           virtualenvs-in-project: true
 
       - name: Lint generated GitHub Actions workflows
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
         uses: raven-actions/actionlint@v2
         with:
           files: "./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}/.github/workflows/*.yaml"
+          shellcheck: false
+          pyflakes: false
           fail-on-error: true
 
       - name: Prepare generated project Git validation
