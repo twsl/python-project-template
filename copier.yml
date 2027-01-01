@@ -33,6 +33,13 @@ _tasks:
       - --force
       - src/{{ python_package_import_name }}/__about__.py
     when: "{{ _copier_operation == 'copy' }}"
+  - command:
+      - git
+      - update-index
+      - --assume-unchanged
+      - --
+      - src/{{ python_package_import_name }}/__about__.py
+    when: "{{ _copier_operation == 'copy' }}"
 
 # PROMPTS --------------------------------
 custom_install:

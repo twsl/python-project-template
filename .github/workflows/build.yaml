@@ -164,8 +164,10 @@ jobs:
           git init -q
           git config user.email "ci@example.invalid"
           git config user.name "CI"
-          git add -f -A -- . ':(exclude).venv/**' ':(exclude)dist/**' ':(exclude)build/**' ':(exclude)*.whl' ':(exclude)*.tar.gz'
+          git add -A -- . ':(exclude).venv/**' ':(exclude)dist/**' ':(exclude)build/**' ':(exclude)*.whl' ':(exclude)*.tar.gz'
+          git add --force -- src/*/__about__.py
           git commit -qm "CI generated project validation"
+          git update-index --assume-unchanged -- src/*/__about__.py
 
       - name: Install generated project dependencies
         working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
