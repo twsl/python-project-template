@@ -296,12 +296,14 @@ def synchronize_generated(root: Path) -> list[Path]:
         changed.append(answers_path)
 
     build_workflow = root / ".github/workflows/build.yaml"
-    if build_workflow.exists() and synchronize_workflow_matrix(build_workflow, floor):
-        changed.append(build_workflow)
+    if build_workflow.exists():
+        matrix_changed = synchronize_workflow_matrix(build_workflow, floor)
+        scalar_changed = synchronize_workflow_scalar(build_workflow, floor)
+        if matrix_changed or scalar_changed:
+            changed.append(build_workflow)
 
     for relative_path in (
         ".github/workflows/copier.yaml",
-        ".github/workflows/docs.yaml",
         ".github/workflows/release.yaml",
     ):
         workflow_path = root / relative_path

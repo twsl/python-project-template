@@ -128,6 +128,9 @@ The template uses the following variables to customize the project:
 | `use_precommit`                    | `true`                                           |
 | `precommit_tool`                   | `prek`                                           |
 | `include_docs`                     | `true`                                           |
+| `repository_url`                   | `https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}` |
+| `documentation_url`                | GitHub.com: `https://{{ repository_namespace }}.github.io/{{ repository_name }}/`<br>Other providers: `https://pages.{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}` |
+| `homepage_url`                     | `{{ documentation_url if include_docs else repository_url }}` |
 | `include_notebooks`                | `{{ include_docs }}`                             |
 | `include_databricks`               | `false`                                          |
 | `github_runner_python_version`     | `[3.13]`                                         |

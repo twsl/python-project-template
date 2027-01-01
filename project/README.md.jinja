@@ -3,7 +3,7 @@
 
 [![Build](https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}/actions/workflows/build.yaml/badge.svg)](https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}/actions/workflows/build.yaml)
 {% if include_docs -%}
-[![Documentation](https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}/actions/workflows/docs.yaml/badge.svg)](https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}/actions/workflows/docs.yaml)
+[![Documentation](https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}/actions/workflows/docs.yaml/badge.svg?branch={{ primary_branch }}&event=workflow_run)](https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}/actions/workflows/docs.yaml)
 <!--- [![PyPI - Package Version](https://img.shields.io/pypi/v/{{ repository_name }}?logo=pypi&style=flat&color=orange)](https://pypi.org/project/{{ repository_name }}/) -->
 <!--- [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/{{ repository_name }}?logo=pypi&style=flat&color=blue)](https://pypi.org/project/{{ repository_name }}/) -->
 [![Docs with Zensical](https://img.shields.io/badge/Zensical-docs?style=flat&logo=zensical&logoColor=white&color=%23526CFE)](https://zensical.org/)

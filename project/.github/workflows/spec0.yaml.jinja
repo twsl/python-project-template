@@ -76,7 +76,6 @@ jobs:
             .copier-answers.yml \
             .github/workflows/build.yaml \
             .github/workflows/copier.yaml \
-            .github/workflows/docs.yaml \
             .github/workflows/release.yaml \
             .devcontainer/devcontainer.json | grep -q .; then
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
@@ -118,8 +117,7 @@ jobs:
             .copier-answers.yml
             .github/workflows/build.yaml
             .github/workflows/copier.yaml
-            .github/workflows/docs.yaml
             .github/workflows/release.yaml
             .devcontainer/devcontainer.json
           token: ${{ secrets.PAT }}
-{% endraw %}
+{% endraw -%}

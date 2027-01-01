@@ -37,9 +37,11 @@ dependencies = [
 #extra = []
 
 [project.urls]
-homepage = {% if repository_provider == "github.com" %}"https://{{ repository_namespace }}.github.io/{{ repository_name }}/"{% else %}"https://pages.{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"{% endif %}
-repository = "https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"
-documentation = {% if repository_provider == "github.com" %}"https://{{ repository_namespace }}.github.io/{{ repository_name }}/"{% else %}"https://pages.{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"{% endif %}
+homepage = "{{ homepage_url or (documentation_url if include_docs else repository_url) }}"
+repository = "{{ repository_url }}"
+{%- if include_docs %}
+documentation = "{{ documentation_url }}"
+{%- endif %}
 
 {% if package_manager == 'poetry' -%}
 [tool.poetry]
@@ -67,7 +69,7 @@ default-groups = "all"
 dev = [
     "ruff>=0.17.8",
 {%- if type_checker == 'pyright' %}
-    "pyright>=1.1.414",
+    "pyright[nodejs]>=1.1.414",
 {%- elif type_checker == 'ty' %}
     "ty>=1.5.0",
 {%- endif %}
@@ -81,7 +83,7 @@ dev = [
 {%- endif %}
     "vulture>=2.16",
     "copier>=9.19.3",
-{%- if include_notebooks %}
+{%- if include_docs and include_notebooks %}
     "ipykernel>=7.4.0",
     "ipywidgets>=8.1.9",
     "ipython>=9.19.1",

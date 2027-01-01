@@ -30,6 +30,12 @@ requires-python = \">=3.14\"
 
 [tool.ty.environment]
 python-version = \"3.13\" # keep target comment
+
+[tool.poetry.dependencies]
+python = \"^3.13\"
+
+[tool.pyright]
+pythonVersion = \"3.13\"
 """,
             )
             write_file(
@@ -45,16 +51,16 @@ python_version: \"3.13\"
             write_file(
                 root,
                 ".github/workflows/build.yaml",
-                'python-version: ["3.13", "3.15"]\n',
-            )
-            write_file(
-                root,
-                ".github/workflows/docs.yaml",
-                'python-version: "3.13"\n',
+                'python-version: ["3.13", "3.15"]\npython-version: "3.13"\n',
             )
             write_file(
                 root,
                 ".github/workflows/copier.yaml",
+                'python-version: "3.13"\n',
+            )
+            write_file(
+                root,
+                ".github/workflows/docs.yaml",
                 'python-version: "3.13"\n',
             )
             write_file(
@@ -66,29 +72,28 @@ python_version: \"3.13\"
             changed = MODULE.synchronize_generated(root)
 
             self.assertEqual(
-                changed,
-                [
+                set(changed),
+                {
                     root / "pyproject.toml",
                     root / ".copier-answers.yml",
                     root / ".github/workflows/build.yaml",
                     root / ".github/workflows/copier.yaml",
-                    root / ".github/workflows/docs.yaml",
                     root / ".devcontainer/devcontainer.json",
-                ],
+                },
             )
-            self.assertIn(
-                'python-version = "3.14" # keep target comment',
-                (root / "pyproject.toml").read_text(),
-            )
+            pyproject = (root / "pyproject.toml").read_text()
+            self.assertIn('python-version = "3.14" # keep target comment', pyproject)
+            self.assertIn('python = "^3.14"', pyproject)
+            self.assertIn('pythonVersion = "3.14"', pyproject)
             answers = (root / ".copier-answers.yml").read_text()
             self.assertIn('python_version: "3.14"', answers)
             self.assertNotIn('- "3.13"', answers)
             self.assertEqual(answers.count('- "3.15"'), 1)
+            build_workflow = (root / ".github/workflows/build.yaml").read_text()
+            self.assertIn('["3.15"]', build_workflow)
+            self.assertIn('python-version: "3.14"', build_workflow)
             self.assertIn(
-                '["3.15"]', (root / ".github/workflows/build.yaml").read_text()
-            )
-            self.assertIn(
-                'python-version: "3.14"',
+                'python-version: "3.13"',
                 (root / ".github/workflows/docs.yaml").read_text(),
             )
             self.assertIn(
@@ -96,29 +101,6 @@ python_version: \"3.13\"
                 (root / ".devcontainer/devcontainer.json").read_text(),
             )
             self.assertEqual(MODULE.synchronize_generated(root), [])
-
-    def test_updates_poetry_constraint_and_pyright_target(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            write_file(
-                root,
-                "pyproject.toml",
-                """[project]
-requires-python = \">=3.14\"
-
-[tool.poetry.dependencies]
-python = \"^3.13\"
-
-[tool.pyright]
-pythonVersion = \"3.13\"
-""",
-            )
-
-            MODULE.synchronize_generated(root)
-
-            pyproject = (root / "pyproject.toml").read_text()
-            self.assertIn('python = "^3.14"', pyproject)
-            self.assertIn('pythonVersion = "3.14"', pyproject)
 
     def test_replaces_runner_matrix_when_all_versions_are_below_floor(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -208,14 +190,28 @@ python_version: \"3.13\"
 
             changed = MODULE.synchronize_template(root)
 
+            self.assertEqual(
+                set(changed),
+                {
+                    root / "copier.yml",
+                    root / ".github/assets/.copier-answers-uv.yml",
+                    root / ".github/assets/.copier-answers-poetry.yml",
+                    root / "README.md",
+                    root / ".github/workflows/build.yaml",
+                    root / ".github/workflows/spec0.yaml",
+                },
+            )
             copier = (root / "copier.yml").read_text()
             self.assertIn('default: "3.14"', copier)
             self.assertNotIn('    - "3.13"', copier)
             self.assertIn('    - "3.14"\n    - "3.15"', copier)
-            self.assertIn(
-                'python_version: "3.14"',
-                (root / ".github/assets/.copier-answers-uv.yml").read_text(),
-            )
+            for fixture in ("uv", "poetry"):
+                self.assertIn(
+                    'python_version: "3.14"',
+                    (
+                        root / f".github/assets/.copier-answers-{fixture}.yml"
+                    ).read_text(),
+                )
             self.assertIn("Python 3.14`", (root / "README.md").read_text())
             self.assertIn(
                 "| `python_version` | `3.14` |", (root / "README.md").read_text()
@@ -230,7 +226,6 @@ python_version: \"3.13\"
                 'python-version: "3.14"',
                 (root / ".github/workflows/spec0.yaml").read_text(),
             )
-            self.assertIn(root / "copier.yml", changed)
             self.assertEqual(MODULE.synchronize_template(root), [])
 
     def test_requires_floor_to_remain_available_in_copier_choices(self) -> None:

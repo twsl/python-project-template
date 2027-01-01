@@ -45,56 +45,20 @@ jobs:
         uses: twsl/gha-free-disk-space@v1
 {%- endif %}
 
-      {% raw %}- name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python-version }}{% endraw %}
-{%- if package_manager == 'poetry' %}
-#          cache: 'poetry'
-
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          virtualenvs-create: true
-          virtualenvs-in-project: true
-          virtualenvs-path: .venv
-
-      - name: Add poetry to path
-        run: echo "$(poetry env info --path)/bin" >> "$GITHUB_PATH"
-
-      - name: Set up cache
-        uses: actions/cache@v5
-        id: cached-poetry-dependencies
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
         {% raw %}with:
-          path: .venv
-          key: venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('poetry.lock') }}
-          restore-keys: venv-${{ runner.os }}-${{ matrix.python-version }}-{% endraw %}
-
-      - name: Install dependencies
-        run: poetry install --no-interaction --all-extras
-{%- elif package_manager == 'uv' %}
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-          cache-dependency-glob: "**/uv.lock"
-
-      - name: Install dependencies
-        run: uv sync --all-groups --all-extras --frozen
-{%- endif %}
+          python-version: ${{ matrix.python-version }}{% endraw %}
 {%- if use_precommit %}
 {%- if precommit_tool == 'pre-commit' %}
 
       - name: Run pre-commit
         uses: pre-commit/action@v3
-        continue-on-error: true
         env:
 {%- elif precommit_tool == 'prek' %}
 
       - name: Run prek
         uses: j178/prek-action@v2
-        continue-on-error: true
         env:
 {%- endif %}
 {%- if package_manager == 'poetry' %}
@@ -146,7 +110,7 @@ jobs:
         uses: juliangruber/read-file-action@v1
         with:
           path: code-coverage-results.md
-        {% raw %}if: ${{ always() && github.event_name == 'pull_request' && github.event.workflow_run.conclusion != 'skipped' && runner.os == 'Linux' }}{% endraw %}
+        {% raw %}if: ${{ always() && github.event_name == 'pull_request' && runner.os == 'Linux' }}{% endraw %}
 
       - name: Add coverage PR comment
         uses: marocchino/sticky-pull-request-comment@v4
@@ -157,7 +121,7 @@ jobs:
             ${{ steps.coverage-file.outputs.content }}
 
             Results for commit ${{ github.sha }}.
-        if: ${{ always() && github.event_name == 'pull_request' && github.event.workflow_run.conclusion != 'skipped' && runner.os == 'Linux' }}{% endraw %}
+        if: ${{ always() && github.event_name == 'pull_request' && runner.os == 'Linux' }}{% endraw %}
 
       - name: Upload test results
         uses: actions/upload-artifact@v7
@@ -172,4 +136,44 @@ jobs:
           check_name: Test Results ${{ runner.os }} ${{ matrix.python-version }}
           report_individual_runs: true
           files: junit/test-results-${{ runner.os }}-${{ matrix.python-version }}.xml
-        if: ${{ always() && github.event_name == 'pull_request' && github.event.workflow_run.conclusion != 'skipped' && runner.os == 'Linux' }}{% endraw %}
+        if: ${{ always() && github.event_name == 'pull_request' && runner.os == 'Linux' }}{% endraw %}
+{% if include_docs %}
+
+  build-docs:
+    name: Build docs
+    permissions:
+      contents: read
+    runs-on: {{ github_runner|tojson }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+{%- if github_runner_clean %}
+
+      - name: Free Disk Space
+        uses: twsl/gha-free-disk-space@v1
+{%- endif %}
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
+        with:
+          python-version: "{{ python_version }}"
+{%- if package_manager == 'poetry' %}
+
+      - name: Check Poetry
+        run: poetry check
+{%- endif %}
+
+      - name: Build Zensical docs
+        env:
+          JUPYTER_PLATFORM_DIRS: 1
+        run: {{ package_manager }} run zensical build --clean --strict
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: ./_build/
+          overwrite: true
+{% endif -%}

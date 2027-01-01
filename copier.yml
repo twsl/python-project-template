@@ -230,6 +230,29 @@ include_docs:
     no: false
   when: "{{ custom_install }}"
 
+repository_url:
+  type: str
+  help: What URL should be used for the project repository?
+  default: "https://{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}"
+  when: "{{ custom_install }}"
+
+documentation_url:
+  type: str
+  help: What URL should be used for the project documentation?
+  default: >-
+    {% if repository_provider == "github.com" -%}
+    https://{{ repository_namespace }}.github.io/{{ repository_name }}/
+    {%- else -%}
+    https://pages.{{ repository_provider }}/{{ repository_namespace }}/{{ repository_name }}
+    {%- endif %}
+  when: "{{ custom_install }}"
+
+homepage_url:
+  type: str
+  help: What optional URL should be used for the homepage? Leave blank to use the documentation or repository URL.
+  default: "{{ documentation_url if include_docs else repository_url }}"
+  when: "{{ custom_install }}"
+
 include_notebooks:
   help: Do you want to include rendered notebooks in your documentation?
   type: bool
