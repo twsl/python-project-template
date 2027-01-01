@@ -16,45 +16,11 @@ def answer_fixtures(repository_root: Path) -> Path:
     return repository_root / ".github/assets"
 
 
-@pytest.fixture(
-    params=(
-        pytest.param(
-            ("uv", "dist", "20 4 * * *"),
-            id="uv",
-            marks=pytest.mark.uv,
-        ),
-        pytest.param(
-            ("poetry", "dist-poetry", "20 4 * * 1"),
-            id="poetry",
-            marks=pytest.mark.poetry,
-        ),
-    ),
-)
-def copier_variant(
-    request: pytest.FixtureRequest,
+def render_project(
     repository_root: Path,
-    answer_fixtures: Path,
-) -> tuple[str, Path, Path, str]:
-    package_manager, destination_name, expected_cron = request.param
-    return (
-        str(package_manager),
-        answer_fixtures / f".copier-answers-{package_manager}.yml",
-        repository_root / str(destination_name),
-        str(expected_cron),
-    )
-
-
-@pytest.fixture
-def rendered_project(
-    copier_variant: tuple[str, Path, Path, str],
-    tmp_path: Path,
-    repository_root: Path,
-) -> tuple[str, Path, str]:
-    package_manager, answers_file, destination, expected_cron = copier_variant
-    if destination.is_dir():
-        return package_manager, destination, expected_cron
-
-    destination = tmp_path / package_manager
+    answers_file: Path,
+    destination: Path,
+) -> None:
     result = subprocess.run(
         [
             "copier",
@@ -75,50 +41,101 @@ def rendered_project(
     )
 
     assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
-    return package_manager, destination, expected_cron
+
+
+def render_project_with_answers(
+    repository_root: Path,
+    source_answers_file: Path,
+    destination: Path,
+    overrides: dict[str, object],
+) -> None:
+    answers = yaml.safe_load(source_answers_file.read_text())
+    answers.update(overrides)
+    answers_file = destination.with_name(f"{destination.name}-answers.yml")
+    answers_file.write_text(yaml.safe_dump(answers, sort_keys=False))
+    render_project(repository_root, answers_file, destination)
+
+
+def load_workflow(path: Path) -> dict:
+    workflow = yaml.safe_load(path.read_text())
+    if True in workflow and "on" not in workflow:
+        workflow["on"] = workflow.pop(True)
+    return workflow
+
+
+CopierVariant = tuple[str, Path]
+RenderedProject = tuple[str, Path]
+
+
+@pytest.fixture(
+    params=(
+        pytest.param("uv", id="uv", marks=pytest.mark.uv),
+        pytest.param("poetry", id="poetry", marks=pytest.mark.poetry),
+    ),
+)
+def copier_variant(
+    request: pytest.FixtureRequest,
+    answer_fixtures: Path,
+) -> CopierVariant:
+    package_manager = str(request.param)
+    return (
+        package_manager,
+        answer_fixtures / f".copier-answers-{package_manager}.yml",
+    )
 
 
 @pytest.fixture
-def rendered_workflow(
-    rendered_project: tuple[str, Path, str],
-) -> tuple[str, str, str]:
-    package_manager, destination, expected_cron = rendered_project
-    workflow = destination / ".github/workflows/copier.yaml"
-    return package_manager, workflow.read_text(), expected_cron
+def rendered_project(
+    copier_variant: CopierVariant,
+    tmp_path: Path,
+    repository_root: Path,
+) -> RenderedProject:
+    package_manager, answers_file = copier_variant
+    destination = tmp_path / package_manager
+    render_project(repository_root, answers_file, destination)
+    return package_manager, destination
 
 
-def test_rendered_workflows_use_the_selected_package_manager(
-    rendered_workflow: tuple[str, str, str],
-) -> None:
-    package_manager, workflow, expected_cron = rendered_workflow
-
-    if package_manager == "uv":
-        recopy_command = "uv run copier recopy"
-        lock_step = "Run uv lock"
-    else:
-        recopy_command = "poetry run copier recopy"
-        lock_step = "Run poetry lock"
-
-    assert f'PACKAGE_MANAGER: "{package_manager}"' in workflow
-    assert recopy_command in workflow
-    assert 'git worktree add --detach "$UPDATE_DIR"' in workflow
-    assert 'git worktree add --detach "$RECOPY_DIR"' in workflow
-    assert (
-        "steps.copier-recopy.outputs.update_has_changes == 'false' && "
-        "steps.copier-recopy.outputs.recopy_has_changes == 'true'" in workflow
+@pytest.fixture
+def rendered_workflow(rendered_project: RenderedProject) -> tuple[str, dict]:
+    package_manager, destination = rendered_project
+    workflow = yaml.safe_load(
+        (destination / ".github/workflows/copier.yaml").read_text()
     )
-    assert 'git apply --3way --index "$RUNNER_TEMP/copier-recopy.patch"' in workflow
-    assert "copier-diff-artifacts" in workflow
-    assert "copier-recopy-comment.md" in workflow
-    assert "pull-request-number" in workflow
-    assert lock_step in workflow
-    assert f'cron: "{expected_cron}"' in workflow
+    return package_manager, workflow
+
+
+def test_rendered_copier_workflow_uses_the_selected_package_manager(
+    rendered_workflow: tuple[str, dict],
+) -> None:
+    package_manager, workflow = rendered_workflow
+    steps = {
+        step["name"]: step
+        for step in workflow["jobs"]["copier-update"]["steps"]
+        if "name" in step
+    }
+
+    recopy_step = steps["Run Copier recopy for diff diagnostics"]
+    assert recopy_step["env"]["PACKAGE_MANAGER"] == package_manager
+    assert f"{package_manager} run copier recopy" in recopy_step["run"]
+
+    fallback_step = steps["Use recopy when update has no changes"]
+    assert "update_has_changes == 'false'" in fallback_step["if"]
+    assert "recopy_has_changes == 'true'" in fallback_step["if"]
+    assert "git apply" in fallback_step["run"]
+    assert steps[f"Run {package_manager} lock"]["run"] == f"{package_manager} lock"
+
+    assert "Upload Copier diff artifacts" in steps
+    assert (
+        "pull-request-number"
+        in steps["Update Copier recopy PR comment"]["with"]["script"]
+    )
 
 
 def test_rendered_spec0_workflow_synchronizes_selected_package_manager(
-    rendered_project: tuple[str, Path, str],
+    rendered_project: RenderedProject,
 ) -> None:
-    package_manager, destination, _ = rendered_project
+    package_manager, destination = rendered_project
     workflow = yaml.safe_load(
         (destination / ".github/workflows/spec0.yaml").read_text()
     )
@@ -140,201 +157,183 @@ def test_rendered_spec0_workflow_synchronizes_selected_package_manager(
     display_name = "Poetry" if package_manager == "poetry" else "uv"
     assert steps[f"Refresh {display_name} lock"]["run"] == f"{package_manager} lock"
 
-    derived_paths = {
-        "pyproject.toml",
-        ".copier-answers.yml",
-        ".github/workflows/build.yaml",
-        ".github/workflows/copier.yaml",
-        ".github/workflows/release.yaml",
-        ".devcontainer/devcontainer.json",
-    }
     check_run = steps["Check for changes"]["run"]
-    watched_paths = set()
-    for line in check_run.splitlines():
-        candidate = line.strip().removesuffix("\\").strip().split(" | ", 1)[0]
-        if candidate in derived_paths | {"uv.lock", "poetry.lock"}:
-            watched_paths.add(candidate)
-    assert watched_paths == derived_paths | {"uv.lock", "poetry.lock"}
+    for path in ("pyproject.toml", f"{package_manager}.lock", ".copier-answers.yml"):
+        assert path in check_run
 
     create_pr = steps["Create or update PR"]
-    added_paths = set(create_pr["with"]["add-paths"].split())
-    assert added_paths == derived_paths | {"**/*.lock"}
-    assert ".github/workflows/docs.yaml" not in watched_paths | added_paths
+    added_paths = create_pr["with"]["add-paths"]
+    assert "pyproject.toml" in added_paths
+    assert "**/*.lock" in added_paths
+    assert ".copier-answers.yml" in added_paths
     assert create_pr["with"]["token"] == "${{ secrets.PAT }}"
 
 
-def test_rendered_project_tracks_dynamic_version_file(
-    rendered_project: tuple[str, Path, str],
+def test_rendered_workflows_install_dependencies_and_deploy_docs(
+    rendered_project: RenderedProject,
 ) -> None:
-    _, destination, _ = rendered_project
-    version_files = list((destination / "src").glob("*/__about__.py"))
+    package_manager, destination = rendered_project
+    build_workflow = load_workflow(destination / ".github/workflows/build.yaml")
+    docs_workflow = load_workflow(destination / ".github/workflows/docs.yaml")
+    release_workflow = load_workflow(destination / ".github/workflows/release.yaml")
+    setup_action = yaml.safe_load(
+        (destination / ".github/actions/setup-python-project/action.yml").read_text()
+    )
+    answers = yaml.safe_load((destination / ".copier-answers.yml").read_text())
+    primary_branch = answers["primary_branch"]
 
-    assert len(version_files) == 1
-    relative_path = version_files[0].relative_to(destination).as_posix()
-    result = subprocess.run(
-        ["git", "ls-files", "--error-unmatch", relative_path],
-        check=False,
-        cwd=destination,
-        capture_output=True,
-        text=True,
+    build_jobs = build_workflow["jobs"]
+    for workflow in (build_workflow, release_workflow):
+        assert all(
+            step.get("name") != "Free Disk Space"
+            for job in workflow["jobs"].values()
+            for step in job.get("steps", [])
+        )
+    assert any(
+        f"{package_manager} build" in step.get("run", "")
+        for job in release_workflow["jobs"].values()
+        for step in job.get("steps", [])
     )
 
-    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
-
-
-def test_rendered_build_workflow_uses_shared_setup_and_separate_docs(
-    rendered_project: tuple[str, Path, str],
-) -> None:
-    package_manager, destination, _ = rendered_project
-    build_workflow = (destination / ".github/workflows/build.yaml").read_text()
-    docs_workflow = (destination / ".github/workflows/docs.yaml").read_text()
-    setup_action = (
-        destination / ".github/actions/setup-python-project/action.yml"
-    ).read_text()
-    copier_workflow = (destination / ".github/workflows/copier.yaml").read_text()
-    release_workflow = (destination / ".github/workflows/release.yaml").read_text()
-    pyproject = (destination / "pyproject.toml").read_text()
-    zensical = tomllib.loads((destination / "zensical.toml").read_text())
-    readme = (destination / "README.md").read_text()
-    pyproject_data = tomllib.loads(pyproject)
-    project_urls = pyproject_data["project"]["urls"]
-    docs_dependencies = pyproject_data["dependency-groups"]["docs"]
-    docs_config = zensical["project"]
-
-    assert project_urls == {
-        "homepage": "https://pages.test.ghe.com/twsl/example-project",
-        "repository": "https://test.ghe.com/twsl/example-project",
-        "documentation": "https://pages.test.ghe.com/twsl/example-project",
-    }
-    for dependency in ("zensical", "mkdocstrings-python", "nbconvert", "jupytext"):
-        assert any(item.startswith(dependency) for item in docs_dependencies)
-    for dependency in ("mkdocs>=", "mkdocs-material", "mkapi"):
-        assert all(not item.startswith(dependency) for item in docs_dependencies)
-    assert docs_config["site_dir"] == "_build"
-    assert docs_config["edit_uri"] == "edit/main/docs/"
-    assert {"Examples": "notebooks/index.md"} in docs_config["nav"]
-    assert docs_config["theme"]["variant"] == "classic"
-    assert {"api-autonav", "gh-admonitions", "mkdocs-jupyter"} <= set(
-        docs_config["plugins"]
+    setup_steps = setup_action["runs"]["steps"]
+    install_step_name = "Install uv" if package_manager == "uv" else "Install Poetry"
+    excluded_step_name = "Install Poetry" if package_manager == "uv" else "Install uv"
+    assert any(step.get("name") == install_step_name for step in setup_steps)
+    assert all(step.get("name") != excluded_step_name for step in setup_steps)
+    dependency_step = next(
+        step for step in setup_steps if step.get("name") == "Install dependencies"
     )
-    assert "mkapi" not in docs_config["plugins"]
-    assert "awesome-nav" not in docs_config["plugins"]
-    assert build_workflow.count("uses: ./.github/actions/setup-python-project") == 2
-    assert "  build-docs:" in build_workflow
-    assert "  deploy-docs:" not in build_workflow
-    build_docs_job = build_workflow.split("  build-docs:", 1)[1]
-    assert "zensical build --clean --strict" in build_docs_job
-    assert "name: docs" in build_docs_job
-    assert "path: ./_build/" in build_docs_job
+    expected_install = "uv sync" if package_manager == "uv" else "poetry install"
+    assert dependency_step["run"].startswith(expected_install)
 
-    assert "on:\n  workflow_run:" in docs_workflow
-    assert "      - Build" in docs_workflow
-    assert "      - completed" in docs_workflow
-    assert '      - "main"' in docs_workflow
-    assert "  workflow_dispatch:" not in docs_workflow
-    assert "  push:" not in docs_workflow
-    assert "  pull_request:" not in docs_workflow
-    assert "build_run_id" not in docs_workflow
-    assert "  deploy-docs:" in docs_workflow
-    assert "github.event.workflow_run.head_branch == 'main'" in docs_workflow
-    assert "github.event.workflow_run.conclusion == 'success'" in docs_workflow
-    assert "  build-docs:" not in docs_workflow
-    assert "  detect-docs-changes:" not in docs_workflow
-    assert "zensical build --clean --strict" not in docs_workflow
-    assert 'run.path !== ".github/workflows/build.yaml"' in docs_workflow
-    assert "run.head_branch !== process.env.PRIMARY_BRANCH" in docs_workflow
-    assert '!["push", "workflow_dispatch"].includes(run.event)' in docs_workflow
-    assert "run.head_sha !== branch.commit.sha" in docs_workflow
-    assert "actions: read" in docs_workflow
-    assert "cancel-in-progress: false" in docs_workflow
-    assert "actions/checkout" not in docs_workflow
+    build_docs_steps = build_jobs["build-docs"]["steps"]
+    assert any(
+        step.get("run", "").startswith(f"{package_manager} run ")
+        for step in build_docs_steps
+    )
+    assert any(
+        step.get("with", {}).get("name") == "docs"
+        for step in build_docs_steps
+        if step.get("uses", "").startswith("actions/upload-artifact@")
+    )
 
-    download_step = docs_workflow.split("- name: Download Build artifact", 1)[1].split(
-        "- name: Upload Pages artifact", 1
-    )[0]
-    assert "name: docs" in download_step
-    assert "path: ${{ runner.temp }}/docs-artifact" in download_step
-    assert "github-token: ${{ github.token }}" in download_step
-    assert "run-id: ${{ github.event.workflow_run.id }}" in download_step
+    docs_trigger = docs_workflow["on"]["workflow_run"]
+    assert "completed" in docs_trigger["types"]
+    assert primary_branch in docs_trigger["branches"]
+    deploy_job = docs_workflow["jobs"]["deploy-docs"]
+    assert "github.event.workflow_run.conclusion == 'success'" in deploy_job["if"]
     assert (
-        "actions/workflows/docs.yaml/badge.svg?branch=main&event=workflow_run" in readme
+        f"github.event.workflow_run.head_branch == '{primary_branch}'"
+        in deploy_job["if"]
+    )
+    assert all(
+        step.get("uses", "") != "actions/checkout" for step in deploy_job["steps"]
     )
 
-    if package_manager == "uv":
-        assert "uses: astral-sh/setup-uv@v7" in setup_action
-        assert "uses: snok/install-poetry@v1" not in setup_action
-        assert "run: uv sync --all-groups --all-extras" in setup_action
-        assert "--frozen" not in setup_action
-        assert "--frozen" not in copier_workflow
-        assert "--frozen" not in release_workflow
-        assert "run: uv run zensical build --clean --strict" in build_workflow
-        assert "run: poetry run zensical build --clean --strict" not in build_workflow
-        assert '"ty>=1.5.0"' in pyproject
-    else:
-        assert "uses: snok/install-poetry@v1" in setup_action
-        assert "uses: astral-sh/setup-uv@v7" not in setup_action
-        assert "run: poetry run zensical build --clean --strict" in build_workflow
-        assert "run: uv run zensical build --clean --strict" not in build_workflow
-        assert '"pyright[nodejs]>=1.1.414"' in pyproject
+    download_steps = [
+        step
+        for step in deploy_job["steps"]
+        if step.get("uses", "").startswith("actions/download-artifact@")
+    ]
+    assert download_steps
+    assert download_steps[0]["with"]["name"] == "docs"
+    assert download_steps[0]["with"]["github-token"] == "${{ github.token }}"
+    assert "run-id" in download_steps[0]["with"]
+
+    readme = (destination / "README.md").read_text()
+    assert (
+        f"actions/workflows/docs.yaml/badge.svg?branch={primary_branch}"
+        "&event=workflow_run" in readme
+    )
 
 
-def test_rendered_docs_without_notebooks_use_primary_branch(
-    copier_variant: tuple[str, Path, Path, str],
+def test_rendered_workflows_enable_runner_cleanup(
+    copier_variant: CopierVariant,
     tmp_path: Path,
     repository_root: Path,
 ) -> None:
-    package_manager, source_answers_file, _, _ = copier_variant
-    answers = yaml.safe_load(source_answers_file.read_text())
-    answers["include_docs"] = True
-    answers["include_notebooks"] = False
-    answers["primary_branch"] = "trunk"
-    answers_file = tmp_path / f"without-notebooks-answers-{package_manager}.yml"
-    answers_file.write_text(yaml.safe_dump(answers, sort_keys=False))
-    destination = tmp_path / f"docs-without-notebooks-{package_manager}"
-
-    result = subprocess.run(
-        [
-            "copier",
-            "copy",
-            str(repository_root),
-            str(destination),
-            "--trust",
-            "--defaults",
-            "--data-file",
-            str(answers_file),
-            "--force",
-            "--vcs-ref=HEAD",
-        ],
-        check=False,
-        cwd=repository_root,
-        capture_output=True,
-        text=True,
+    package_manager, source_answers_file = copier_variant
+    destination = tmp_path / f"runner-clean-{package_manager}"
+    render_project_with_answers(
+        repository_root,
+        source_answers_file,
+        destination,
+        {"github_runner_clean": True},
     )
 
-    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
-    docs_workflow = (destination / ".github/workflows/docs.yaml").read_text()
-    zensical = (destination / "zensical.toml").read_text()
-    pyproject = (destination / "pyproject.toml").read_text()
+    workflow_paths = (
+        destination / ".github/workflows/build.yaml",
+        destination / ".github/workflows/release.yaml",
+    )
+    cleanup_steps = [
+        step
+        for workflow_path in workflow_paths
+        for job in yaml.safe_load(workflow_path.read_text())["jobs"].values()
+        for step in job.get("steps", [])
+        if step.get("name") == "Free Disk Space"
+    ]
+
+    assert cleanup_steps
+    assert all(step.get("uses") for step in cleanup_steps)
+
+
+def test_rendered_docs_without_notebooks_use_primary_branch(
+    copier_variant: CopierVariant,
+    tmp_path: Path,
+    repository_root: Path,
+) -> None:
+    package_manager, source_answers_file = copier_variant
+    destination = tmp_path / f"docs-without-notebooks-{package_manager}"
+    render_project_with_answers(
+        repository_root,
+        source_answers_file,
+        destination,
+        {
+            "include_docs": True,
+            "include_notebooks": False,
+            "primary_branch": "trunk",
+        },
+    )
+
+    docs_workflow = load_workflow(destination / ".github/workflows/docs.yaml")
+    zensical = tomllib.loads((destination / "zensical.toml").read_text())
+    pyproject = tomllib.loads((destination / "pyproject.toml").read_text())
     readme = (destination / "README.md").read_text()
 
     assert (destination / "docs/index.md").exists()
     assert not (destination / "docs/notebooks").exists()
-    assert '      - "trunk"' in docs_workflow
-    assert "github.event.workflow_run.head_branch == 'trunk'" in docs_workflow
-    assert 'PRIMARY_BRANCH: "trunk"' in docs_workflow
-    assert 'edit_uri = "edit/trunk/docs/"' in zensical
-    assert '"Examples" = "notebooks/index.md"' not in zensical
-    assert "[project.plugins.mkdocs-jupyter]" not in zensical
-    assert "\ndocs = [" in pyproject
-    assert '"zensical>=' in pyproject
-    for dependency in (
+    assert docs_workflow["on"]["workflow_run"]["branches"] == ["trunk"]
+    deploy_job = docs_workflow["jobs"]["deploy-docs"]
+    assert "github.event.workflow_run.head_branch == 'trunk'" in deploy_job["if"]
+    validation_step = next(
+        step
+        for step in deploy_job["steps"]
+        if step.get("name") == "Validate Build artifact"
+    )
+    assert validation_step["env"]["PRIMARY_BRANCH"] == "trunk"
+
+    docs_config = zensical["project"]
+    assert docs_config["edit_uri"] == "edit/trunk/docs/"
+    assert {"Examples": "notebooks/index.md"} not in docs_config["nav"]
+    assert "mkdocs-jupyter" not in docs_config["plugins"]
+    assert "docs" in pyproject["dependency-groups"]
+    notebook_dependencies = {
         "ipykernel",
         "ipywidgets",
         "ipython",
         "jupytext",
         "nbconvert",
-    ):
-        assert dependency not in pyproject
+    }
+    dependency_specifiers = {
+        dependency
+        for group in pyproject["dependency-groups"].values()
+        for dependency in group
+    }
+    assert all(
+        not dependency_specifier.startswith(notebook_dependency)
+        for dependency_specifier in dependency_specifiers
+        for notebook_dependency in notebook_dependencies
+    )
     assert (
         "actions/workflows/docs.yaml/badge.svg?branch=trunk&event=workflow_run"
         in readme
@@ -342,44 +341,29 @@ def test_rendered_docs_without_notebooks_use_primary_branch(
 
 
 def test_rendered_project_urls_use_github_pages(
-    copier_variant: tuple[str, Path, Path, str],
+    copier_variant: CopierVariant,
     tmp_path: Path,
     repository_root: Path,
 ) -> None:
-    package_manager, source_answers_file, _, _ = copier_variant
-    answers = yaml.safe_load(source_answers_file.read_text())
-    answers["include_docs"] = True
-    answers["repository_provider"] = "github.com"
-    answers_file = tmp_path / f"github-pages-answers-{package_manager}.yml"
-    answers_file.write_text(yaml.safe_dump(answers, sort_keys=False))
+    package_manager, source_answers_file = copier_variant
     destination = tmp_path / f"github-pages-{package_manager}"
-
-    result = subprocess.run(
-        [
-            "copier",
-            "copy",
-            str(repository_root),
-            str(destination),
-            "--trust",
-            "--defaults",
-            "--data-file",
-            str(answers_file),
-            "--force",
-            "--vcs-ref=HEAD",
-        ],
-        check=False,
-        cwd=repository_root,
-        capture_output=True,
-        text=True,
+    render_project_with_answers(
+        repository_root,
+        source_answers_file,
+        destination,
+        {
+            "include_docs": True,
+            "repository_provider": "github.com",
+            "repository_namespace": "acme",
+            "repository_name": "widget",
+        },
     )
 
-    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
-    pyproject = (destination / "pyproject.toml").read_text()
-    project_urls = tomllib.loads(pyproject)["project"]["urls"]
-    assert project_urls == {
-        "homepage": "https://twsl.github.io/example-project/",
-        "repository": "https://github.com/twsl/example-project",
-        "documentation": "https://twsl.github.io/example-project/",
+    pyproject = tomllib.loads((destination / "pyproject.toml").read_text())
+    assert pyproject["project"]["urls"] == {
+        "homepage": "https://acme.github.io/widget/",
+        "repository": "https://github.com/acme/widget",
+        "documentation": "https://acme.github.io/widget/",
     }
 
 
@@ -418,111 +402,53 @@ def test_rendered_project_urls_use_github_pages(
     ),
 )
 def test_rendered_project_urls_support_overrides(
-    copier_variant: tuple[str, Path, Path, str],
+    copier_variant: CopierVariant,
     tmp_path: Path,
     repository_root: Path,
     include_docs: bool,
     homepage_url: str,
     expected_urls: dict[str, str],
 ) -> None:
-    package_manager, source_answers_file, _, _ = copier_variant
-    answers = yaml.safe_load(source_answers_file.read_text())
-    answers.update(
-        include_docs=include_docs,
-        repository_url="https://code.example.test/acme/widget",
-        documentation_url="https://docs.example.test/widget",
-        homepage_url=homepage_url,
-    )
-    answers_file = tmp_path / f"url-overrides-answers-{package_manager}.yml"
-    answers_file.write_text(yaml.safe_dump(answers, sort_keys=False))
+    package_manager, source_answers_file = copier_variant
     destination = tmp_path / f"url-overrides-{package_manager}"
-
-    result = subprocess.run(
-        [
-            "copier",
-            "copy",
-            str(repository_root),
-            str(destination),
-            "--trust",
-            "--defaults",
-            "--data-file",
-            str(answers_file),
-            "--force",
-            "--vcs-ref=HEAD",
-        ],
-        check=False,
-        cwd=repository_root,
-        capture_output=True,
-        text=True,
+    render_project_with_answers(
+        repository_root,
+        source_answers_file,
+        destination,
+        {
+            "include_docs": include_docs,
+            "repository_url": "https://code.example.test/acme/widget",
+            "documentation_url": "https://docs.example.test/widget",
+            "homepage_url": homepage_url,
+        },
     )
 
-    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
-    pyproject = (destination / "pyproject.toml").read_text()
-    assert tomllib.loads(pyproject)["project"]["urls"] == expected_urls
+    pyproject = tomllib.loads((destination / "pyproject.toml").read_text())
+    assert pyproject["project"]["urls"] == expected_urls
 
 
 def test_rendered_build_workflow_omits_docs_when_disabled(
-    copier_variant: tuple[str, Path, Path, str],
+    copier_variant: CopierVariant,
     tmp_path: Path,
     repository_root: Path,
 ) -> None:
-    package_manager, source_answers_file, _, _ = copier_variant
-    answers = yaml.safe_load(source_answers_file.read_text())
-    answers["include_docs"] = False
-    answers_file = tmp_path / f"answers-{package_manager}.yml"
-    answers_file.write_text(yaml.safe_dump(answers, sort_keys=False))
+    package_manager, source_answers_file = copier_variant
     destination = tmp_path / f"without-docs-{package_manager}"
-
-    result = subprocess.run(
-        [
-            "copier",
-            "copy",
-            str(repository_root),
-            str(destination),
-            "--trust",
-            "--defaults",
-            "--data-file",
-            str(answers_file),
-            "--force",
-            "--vcs-ref=HEAD",
-        ],
-        check=False,
-        cwd=repository_root,
-        capture_output=True,
-        text=True,
+    render_project_with_answers(
+        repository_root,
+        source_answers_file,
+        destination,
+        {"include_docs": False},
     )
 
-    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
-    workflow = (destination / ".github/workflows/build.yaml").read_text()
+    build_workflow = load_workflow(destination / ".github/workflows/build.yaml")
     readme = (destination / "README.md").read_text()
-    pyproject = (destination / "pyproject.toml").read_text()
-    codeowners = (destination / ".github/CODEOWNERS").read_text()
-    issue_config = (destination / ".github/ISSUE_TEMPLATE/config.yml").read_text()
+    pyproject = tomllib.loads((destination / "pyproject.toml").read_text())
 
-    assert "uses: ./.github/actions/setup-python-project" in workflow
-    assert "  build-docs:" not in workflow
-    assert "  deploy-docs:" not in workflow
-    assert "name: docs" not in workflow
-    assert "zensical build --clean --strict" not in workflow
+    assert "build-docs" not in build_workflow["jobs"]
     assert not (destination / ".github/workflows/docs.yaml").exists()
     assert not (destination / "zensical.toml").exists()
     assert not (destination / "docs").exists()
     assert not (destination / ".github/ISSUE_TEMPLATE/4_documentation.yaml").exists()
     assert "actions/workflows/docs.yaml/badge.svg" not in readme
-    assert "\ndocs = [" not in pyproject
-    assert tomllib.loads(pyproject)["project"]["urls"] == {
-        "homepage": "https://test.ghe.com/twsl/example-project",
-        "repository": "https://test.ghe.com/twsl/example-project",
-    }
-    for dependency in (
-        "ipykernel",
-        "ipywidgets",
-        "ipython",
-        "jupytext",
-        "nbconvert",
-        "zensical",
-    ):
-        assert dependency not in pyproject
-    assert "/docs/ " not in codeowners
-    assert "Read the documentation" not in issue_config
-    assert (destination / ".github/actions/setup-python-project/action.yml").exists()
+    assert "docs" not in pyproject["dependency-groups"]

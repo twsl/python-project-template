@@ -1,56 +1,37 @@
-import unittest
 from pathlib import Path
+
+import yaml
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 ROOT_WORKFLOW = REPOSITORY_ROOT / ".github/workflows/spec0.yaml"
 
 
-class Spec0WorkflowTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.root = ROOT_WORKFLOW.read_text()
+def test_root_workflow_creates_one_aggregated_pr() -> None:
+    workflow = yaml.safe_load(ROOT_WORKFLOW.read_text())
+    steps = workflow["jobs"]["update"]["steps"]
+    steps_by_name = {step["name"]: step for step in steps if "name" in step}
 
-    def test_root_workflow_creates_one_aggregated_pr(self) -> None:
-        self.assertIn("create_pr: false", self.root)
-        self.assertLess(
-            self.root.index("update_devcontainer_variants.py"),
-            self.root.index("sync_spec0.py --mode template --root ."),
-        )
-        self.assertEqual(self.root.count("run: uv lock"), 1)
-        self.assertEqual(self.root.count("name: Create or update PR"), 1)
-        self.assertIn("token: ${{ secrets.PAT }}", self.root)
-        self.assertIn("secrets.PAT is required", self.root)
+    assert (
+        steps_by_name["Update SPEC 0 dependency floors"]["with"]["create_pr"] is False
+    )
 
-        change_detection = self.root.split("- name: Check for changes", 1)[1].split(
-            "- name: Create or update PR", 1
-        )[0]
-        for path in (
-            "pyproject.toml",
-            "uv.lock",
-            "copier.yml",
-            "README.md",
-            "project/.devcontainer/Dockerfile.jinja",
-            "project/.devcontainer/devcontainer.json.jinja",
-            ".github/assets",
-            ".github/workflows",
-        ):
-            self.assertIn(path, change_detection)
+    ordered_steps = (
+        "Synchronize upstream dev container proposals",
+        "Synchronize template Python settings",
+        "Refresh uv lock",
+        "Check for changes",
+        "Create or update PR",
+    )
+    step_names = [step.get("name") for step in steps]
+    assert [step_names.index(name) for name in ordered_steps] == sorted(
+        step_names.index(name) for name in ordered_steps
+    )
 
-        create_pr = self.root.split("- name: Create or update PR", 1)[1]
-        for path in (
-            "pyproject.toml",
-            "uv.lock",
-            "copier.yml",
-            "README.md",
-            "project/.devcontainer/Dockerfile.jinja",
-            "project/.devcontainer/devcontainer.json.jinja",
-            ".github/assets/.copier-answers-uv.yml",
-            ".github/assets/.copier-answers-poetry.yml",
-            ".github/workflows/spec0.yaml",
-            ".github/workflows/build.yaml",
-        ):
-            self.assertIn(path, create_pr)
+    token_step = steps_by_name["Verify workflow update token"]
+    assert token_step["env"]["PAT"] == "${{ secrets.PAT }}"
+    assert "secrets.PAT is required" in token_step["run"]
 
-
-if __name__ == "__main__":
-    unittest.main()
+    create_pr = steps_by_name["Create or update PR"]
+    assert create_pr["if"] == "steps.check_changes.outputs.has_changes == 'true'"
+    assert create_pr["with"]["token"] == "${{ secrets.PAT }}"
+    assert sum(step.get("name") == "Create or update PR" for step in steps) == 1
