@@ -190,7 +190,7 @@ line_ending:
   default: lf
   choices:
     LF: lf
-    CLRF: crlf
+    CRLF: crlf
 
 package_manager:
   type: str

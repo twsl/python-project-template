@@ -96,6 +96,24 @@ def rendered_project(
     return package_manager, destination
 
 
+def test_rendered_project_enforces_selected_line_endings(
+    rendered_project: RenderedProject,
+) -> None:
+    package_manager, destination = rendered_project
+    gitattributes = (destination / ".gitattributes").read_text()
+
+    assert "* text=auto eol=lf" in gitattributes
+    for relative_path in (
+        "README.md",
+        "docs/index.md",
+        "docs/styles/extra.css",
+        "docs/notebooks/intro_notebook.ipynb",
+    ):
+        content = (destination / relative_path).read_bytes()
+        assert b"\r\n" not in content
+        assert b"\r" not in content
+
+
 @pytest.fixture
 def rendered_workflow(rendered_project: RenderedProject) -> tuple[str, dict]:
     package_manager, destination = rendered_project
@@ -103,6 +121,34 @@ def rendered_workflow(rendered_project: RenderedProject) -> tuple[str, dict]:
         (destination / ".github/workflows/copier.yaml").read_text()
     )
     return package_manager, workflow
+
+
+def test_rendered_pyright_hook_uses_selected_package_manager(
+    copier_variant: CopierVariant,
+    tmp_path: Path,
+    repository_root: Path,
+) -> None:
+    package_manager, source_answers_file = copier_variant
+    destination = tmp_path / f"pyright-{package_manager}"
+    render_project_with_answers(
+        repository_root,
+        source_answers_file,
+        destination,
+        {"type_checker": "pyright"},
+    )
+
+    precommit = yaml.safe_load((destination / ".pre-commit-config.yaml").read_text())
+    pyright_hook = next(
+        hook
+        for repo in precommit["repos"]
+        for hook in repo["hooks"]
+        if hook["id"] == "pyright"
+    )
+    assert pyright_hook["entry"] == f"{package_manager} run pyright"
+
+    gitattributes = (destination / ".gitattributes").read_text()
+    for pattern in ("*.md", "*.css", "*.ipynb"):
+        assert f"{pattern} text eol=lf" in gitattributes
 
 
 def test_rendered_copier_workflow_uses_the_selected_package_manager(

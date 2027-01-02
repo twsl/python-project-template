@@ -1,5 +1,5 @@
 # Set the default behavior, in case people don't have core.autocrlf set.
-* text=auto
+* text=auto eol={{ line_ending }}
 
 # Explicitly declare text files you want to always be normalized and converted
 # to native line endings on checkout.
@@ -13,3 +13,6 @@
 *.toml text eol={{ line_ending }}
 *.yaml text eol={{ line_ending }}
 *.yml text eol={{ line_ending }}
+*.md text eol={{ line_ending }}
+*.css text eol={{ line_ending }}
+*.ipynb text eol={{ line_ending }}

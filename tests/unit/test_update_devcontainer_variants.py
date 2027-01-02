@@ -42,7 +42,7 @@ line_ending:
   type: str
   choices:
     LF: lf
-    CLRF: crlf
+    CRLF: crlf
 
 python_package_distribution_name:
   type: str

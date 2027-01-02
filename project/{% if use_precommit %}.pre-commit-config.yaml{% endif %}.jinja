@@ -75,7 +75,11 @@ repos:
     hooks:
       - id: pyright
         args: [--verbose, --project=.]
+{% if package_manager == 'poetry' %}
         entry: poetry run pyright
+{% elif package_manager == 'uv' %}
+        entry: uv run pyright
+{% endif %}
         language: system
         types: [python]
 {%- elif type_checker == 'ty' %}
