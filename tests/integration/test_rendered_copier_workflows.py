@@ -105,6 +105,7 @@ def test_rendered_project_enforces_selected_line_endings(
     assert "* text=auto eol=lf" in gitattributes
     for relative_path in (
         "README.md",
+        "src/example_project/__about__.py",
         "docs/index.md",
         "docs/styles/extra.css",
         "docs/notebooks/intro_notebook.ipynb",
@@ -112,6 +113,20 @@ def test_rendered_project_enforces_selected_line_endings(
         content = (destination / relative_path).read_bytes()
         assert b"\r\n" not in content
         assert b"\r" not in content
+
+
+def test_dynamic_version_template_uses_lf(repository_root: Path) -> None:
+    template = (
+        repository_root
+        / "project"
+        / "src"
+        / "{{python_package_import_name}}"
+        / "__about__.py.jinja"
+    )
+    content = template.read_bytes()
+
+    assert b"\r" not in content
+    assert content.endswith(b"\n")
 
 
 @pytest.fixture
@@ -251,6 +266,14 @@ def test_rendered_workflows_install_dependencies_and_deploy_docs(
     )
     expected_install = "uv sync" if package_manager == "uv" else "poetry install"
     assert dependency_step["run"].startswith(expected_install)
+
+    if package_manager == "poetry":
+        path_step = next(
+            step for step in setup_steps if step.get("name") == "Add poetry to path"
+        )
+        assert "poetry env info --path)/Scripts" in path_step["run"]
+        assert "poetry env info --path)/bin" in path_step["run"]
+        assert "GITHUB_PATH" in path_step["run"]
 
     build_docs_steps = build_jobs["build-docs"]["steps"]
     assert any(

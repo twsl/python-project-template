@@ -24,7 +24,12 @@ runs:
 
     - name: Add poetry to path
       shell: bash
-      run: echo "$(poetry env info --path)/bin" >> "$GITHUB_PATH"
+      run: |
+        {% raw %}if [[ "${{ runner.os }}" == "Windows" ]]; then
+          echo "$(poetry env info --path)/Scripts" >> "$GITHUB_PATH"
+        else
+          echo "$(poetry env info --path)/bin" >> "$GITHUB_PATH"
+        fi{% endraw %}
 
     - name: Set up cache
       uses: actions/cache@v5

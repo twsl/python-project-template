@@ -182,6 +182,17 @@ jobs:
             poetry install --no-interaction --all-extras
           fi
 
+      - name: Add Poetry virtual environment to path
+        if: matrix.answers_variant == 'poetry'
+        working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
+        shell: bash
+        run: |
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            echo "$(poetry env info --path)/Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$(poetry env info --path)/bin" >> "$GITHUB_PATH"
+          fi
+
       - name: Check generated project lockfile
         working-directory: ./dist${{ matrix.answers_variant == 'poetry' && '-poetry' || '' }}
         run: |

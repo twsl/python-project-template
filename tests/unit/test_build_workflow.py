@@ -34,6 +34,42 @@ def test_generated_project_validation_rejects_hook_changes() -> None:
     assert "git diff --exit-code" in hook_step["run"]
 
 
+def test_build_adds_poetry_virtualenv_to_path_before_hooks() -> None:
+    test_steps = steps_by_name(load_workflow()["jobs"]["test"])
+    install_step = test_steps["Install generated project dependencies"]
+    path_step = test_steps["Add Poetry virtual environment to path"]
+    hook_step = test_steps["Run generated project hooks"]
+
+    test_runs = list(test_steps)
+    assert (
+        test_runs.index("Install generated project dependencies")
+        < test_runs.index("Add Poetry virtual environment to path")
+        < test_runs.index("Run generated project hooks")
+    )
+    assert path_step["if"] == "matrix.answers_variant == 'poetry'"
+    assert path_step["working-directory"] == install_step["working-directory"]
+    assert "poetry env info --path)/Scripts" in path_step["run"]
+    assert "poetry env info --path)/bin" in path_step["run"]
+    assert "GITHUB_PATH" in path_step["run"]
+
+
+def test_build_normalizes_dynamic_about_line_endings_before_hooks() -> None:
+    test_steps = steps_by_name(load_workflow()["jobs"]["test"])
+    build_step = test_steps["Build generated project"]
+    normalize_step = test_steps["Normalize generated version file line endings"]
+    hook_step = test_steps["Run generated project hooks"]
+
+    test_runs = list(test_steps)
+    assert (
+        test_runs.index("Build generated project")
+        < test_runs.index("Normalize generated version file line endings")
+        < test_runs.index("Run generated project hooks")
+    )
+    assert "__about__.py" in normalize_step["run"]
+    assert 'replace(b"\\r\\n", b"\\n")' in normalize_step["run"]
+    assert normalize_step["working-directory"] == build_step["working-directory"]
+
+
 def test_copier_ignores_dynamic_about_changes_after_initial_stage() -> None:
     tasks = yaml.safe_load(COPIER_CONFIG.read_text())["_tasks"]
     about_tasks = [
